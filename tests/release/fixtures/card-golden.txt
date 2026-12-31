@@ -1,0 +1,49 @@
+REL-dragonos-v0.18.0@bbbbbbb
+Publish dragonos v0.18.0?
+3 PRs · flags: database, sign-in, text · CI green · review holds nothing back
+---
+RELEASE dragonos v0.18.0
+acme-labs/dragonos at bbbbbbbbbbbb on main. Previous release v0.17.0.
+https://github.com/acme-labs/dragonos/compare/v0.17.0...bbbbbbbbbbbb
+
+CONTENTS: 3 PRs, 0 commits from no PR (read by DragonOS)
+Customer-visible
+  #21 Planner view on phone and desk
+Internal
+  #19 Hub hook set
+Fixes
+  #22 fix(waker): auto-answer reads the pinned line
+
+FLAGS (read by DragonOS; path and keyword rules, they miss changes outside the listed paths)
+  Database changes: yes: dragonos/store/schema.py; removed or renamed: 2
+  Sign-in and permissions: yes: dragonos/desk/access.py
+  Payments: no match
+  Owner-facing screens: yes: dragonos/desk/web/planner.js
+  New dependencies: no match
+
+IMAGES: none
+
+TEST EVIDENCE (written by the hub; not checked by DragonOS)
+  Environment: Box test VM, store copy from Monday.
+  Exercised: Planner on phone and desk.
+  Results: All green.
+  Not tested: Push on iOS.
+  CI on bbbbbbb: green (read by DragonOS)
+
+REVIEW (written by the hub's reviewer on ccccccc; only docs/releases changed since)
+  Reviewer: hub reviewer, high; verdict: publish
+  Read: The full diff from v0.17.0.
+  Would hold back: nothing
+
+ROLLBACK (template, not exercised)
+  Stop dragonos; check out your deploy repository at the commit titled "lock: dragonos v0.17.0" as a second worktree; dragonos-setup.sh --repo <that worktree> --phase base --tag v0.17.0 --stage /root/dragonos-stage; start dragonos. The store format changed; restore the backup taken before the deploy.
+
+PUBLISH PATH
+  Scripted: tag push, then the box deploy. Run by: you, after you confirm:
+    git push origin bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb:refs/tags/v0.18.0        (any clone)
+    sudo dragonos-release --tag v0.18.0            (on the box)
+  Closes when this desk reports 0.18.0 at bbbbbbb. The confirmation lasts 4 hours.
+---
+publish acme-labs/dragonos v0.18.0 at bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb. owner may run: git-tag-push, box-tagged-deploy for 4 hours. Closes when this desk reports 0.18.0. Card content ad7e5a975737e0a76a3e67bdbffa786876620268251a7e72855191a9512abb7c.
+nothing is published; the card closes.
+nothing is published; your note goes to the hub; the card closes.

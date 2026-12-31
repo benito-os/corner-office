@@ -1,0 +1,53 @@
+# deploy/waker/dragon-wake.service -> /etc/systemd/system/ (root 0644). DragonOS v0.14.0.
+# The Dragon waker: one `dragonos wake` pass (uid dragonos, the DragonOS venv). Started every 5 minutes by
+# dragon-wake.timer and within seconds of an owner answer on a waker card by dragon-wake.path.
+#
+# SHIPPED DISABLED. Nothing here runs until both are true:
+#   1. config.yml has `waker: {enabled: true, ...}` (with `enabled: false`, the default, a wake prints one line
+#      and exits 0, touching nothing);
+#   2. the units are installed and enabled:
+#        sudo install -m 0644 deploy/waker/dragon-wake.{service,timer,path} /etc/systemd/system/
+#        sudo systemctl daemon-reload
+#        sudo -u dragonos /opt/dragonos/venv/bin/dragonos wake --dry-run    # check first: no model, no writes
+#        sudo systemctl enable --now dragon-wake.timer dragon-wake.path
+#   Off again: sudo systemctl disable --now dragon-wake.timer dragon-wake.path (and/or waker.enabled: false).
+#   State: dragonos waker status. Logs: journalctl -u dragon-wake.
+#
+# Network is ON (claude and gh need it), unlike the routine reporter. The triage is read-only by its own flags;
+# the work run (waker.work, off by default) is bounded by its allow/deny lists. It runs the project's tests,
+# which is code execution, so it REQUIRES waker.work.user = a separate uid (sudo -n -u <user>; the launcher
+# refuses and files a card otherwise). That uid needs write access to <repos_dir>/_waker-work/ (the worktrees,
+# outside the waker state dir) and no access to /home/dragonos/.dragonos or the PAT. The model never pushes:
+# the launcher pushes dragon/<item-id> (never forced) and runs gh pr create / merge with the PAT itself.
+# With work runs on, NoNewPrivileges and RestrictSUIDSGID must be removed below (sudo needs setuid).
+[Unit]
+Description=DragonOS: Dragon waker pass
+After=dragonos.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=dragonos
+Group=dragonos
+WorkingDirectory=/home/dragonos
+Environment=HOME=/home/dragonos
+Environment=TZ=UTC
+Environment=DRAGONOS_CONFIG=/home/dragonos/.dragonos/config.yml
+Environment=PYTHONDONTWRITEBYTECODE=1
+# The model login for claude -p: CLAUDE_CODE_OAUTH_TOKEN=<from `claude setup-token`, run by the owner>, root 0400.
+# Missing file = claude has no login and the triage fails (a card says so); the leading '-' keeps the unit valid.
+EnvironmentFile=-/etc/dragonos/waker-claude.env
+ExecStart=/opt/dragonos/venv/bin/dragonos wake
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/home/dragonos
+PrivateTmp=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+UMask=0077
+MemoryMax=3G
+# triage (waker.triage_timeout_s 1800) + one work run (waker.work.timeout_s 7200) + margin
+TimeoutStartSec=2h45min

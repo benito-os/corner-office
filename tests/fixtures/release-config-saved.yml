@@ -1,0 +1,52 @@
+store: /tmp/store
+roots: []
+queues: []
+host: 127.0.0.1
+port: 8780
+host_role: laptop
+lane_hosts:
+- laptop
+- vps
+max_lanes: 3
+idle_minutes: 15
+daily_starts: 15
+claude_cli: null
+orchestrator: true
+tick_minutes: 20
+brief_hour: 7
+idle_ticks: 3
+tick_ceiling: 48
+sweep_seconds: 5
+backup_keep: 7
+capabilities: []
+releases:
+  enabled: true
+  owner: example-owner
+  apps:
+    dragonos:
+      repo: example-owner/dragonos
+      platform: box
+      customer_facing: false
+      version:
+        kind: self
+        src_dir: /opt/dragonos/src
+      version_file:
+        path: dragonos/__init__.py
+        pattern: __version__ = "(.+)"
+      publish:
+        commands:
+        - git-tag-push
+        - box-tagged-deploy
+      customer_paths:
+      - dragonos/desk/web/
+      - tv/
+    web:
+      repo: example-owner/web
+      platform: hosted
+      version:
+        kind: http
+        url: https://example.com/api/healthz
+        field: version
+      flags:
+        deps:
+        - .hostfile

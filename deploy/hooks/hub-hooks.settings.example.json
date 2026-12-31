@@ -1,0 +1,15 @@
+{
+  "_comment": "DragonOS hub hook set (v0.18.0). The hooks block is the one a setup script renders into /etc/dragonos-hubs/<slug>.settings.json (root-owned, passed to `claude remote-control --settings`). One script handles every event from hook_event_name; it does nothing unless DRAGON_HUB is the hub's slug. PreToolUse runs the policy hook only, with onFailure block so a policy hook that times out or crashes stops the tool call; the hub hook entries stay fail-open and never block a session (the hub hook is a no-op on PreToolUse if an older template still wires it). No hook is async; timeout is seconds. Strip settings: /etc/dragonos-hubs/hub-hook.json (url, host; authoritative, installed by hub-setup.sh) and the hub's token file from DRAGON_HUB_TOKEN_FILE in the unit drop-in; on a laptop, DRAGON_HUB_* env or ~/.dragonos/hub-hook.json. Do not also install dragon-live-hook.py for hub sessions. The desk must run a build that knows the strip events prompt and answered.",
+  "hooks": {
+    "SessionStart": [{"hooks": [{"type": "command", "command": "/opt/dragonos/venv/bin/python -I /opt/dragonos/src/deploy/hooks/dragon-hub-hook.py", "timeout": 10}]}],
+    "UserPromptSubmit": [{"hooks": [{"type": "command", "command": "/opt/dragonos/venv/bin/python -I /opt/dragonos/src/deploy/hooks/dragon-hub-hook.py", "timeout": 5}]}],
+    "PreToolUse": [{"matcher": "*", "hooks": [{"type": "command", "command": "/opt/dragonos/venv/bin/python -I /opt/policy/scripts/policy_hook.py", "timeout": 45, "onFailure": "block"}]}],
+    "PostToolUse": [{"matcher": "*", "hooks": [{"type": "command", "command": "/opt/dragonos/venv/bin/python -I /opt/dragonos/src/deploy/hooks/dragon-hub-hook.py", "timeout": 5}]}],
+    "Notification": [{"matcher": "permission_prompt|elicitation_dialog|elicitation_url_dialog|agent_needs_input|elicitation_complete|elicitation_response",
+      "hooks": [{"type": "command", "command": "/opt/dragonos/venv/bin/python -I /opt/dragonos/src/deploy/hooks/dragon-hub-hook.py", "timeout": 5}]}],
+    "Stop": [{"hooks": [{"type": "command", "command": "/opt/dragonos/venv/bin/python -I /opt/dragonos/src/deploy/hooks/dragon-hub-hook.py", "timeout": 10}]}],
+    "PreCompact": [{"hooks": [{"type": "command", "command": "/opt/dragonos/venv/bin/python -I /opt/dragonos/src/deploy/hooks/dragon-hub-hook.py", "timeout": 10}]}],
+    "PostCompact": [{"hooks": [{"type": "command", "command": "/opt/dragonos/venv/bin/python -I /opt/dragonos/src/deploy/hooks/dragon-hub-hook.py", "timeout": 5}]}],
+    "SessionEnd": [{"hooks": [{"type": "command", "command": "/opt/dragonos/venv/bin/python -I /opt/dragonos/src/deploy/hooks/dragon-hub-hook.py", "timeout": 2}]}]
+  }
+}

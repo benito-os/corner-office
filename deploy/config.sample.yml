@@ -1,0 +1,133 @@
+# DragonOS config for a box that runs `dragonos serve` on a tailnet.
+# Copy to ~/.dragonos/config.yml (or wherever DRAGONOS_CONFIG points) and edit the placeholders.
+
+store: /home/dragonos/.dragonos/store
+
+# The box's tailnet address (`tailscale ip -4`). serve retries the bind for 60 s while tailscale0 comes up.
+host: 100.x.y.z
+port: 8780
+# Host/Origin guard: names the desk answers to besides host:port. Use the box's short name and its
+# MagicDNS name.
+allowed_hosts: [mybox, mybox.example-tailnet.ts.net]
+
+# This machine is the desk and runs the "vps" lane host; the laptop runs its own lane host.
+host_role: vps
+lane_hosts: [vps]
+remote_lane_hosts: [laptop]
+
+# No local project roots to index on the box: clones live under repos_dir instead.
+roots: []
+repos_dir: /home/dragonos/repos
+# Where lanes keep their git worktrees (<lanes_dir>/<project>/<item-id>).
+# lanes_dir: /home/dragonos/repos/_lanes   # default: <repos_dir>/_lanes
+
+orchestrator: true
+# Commit projection changes in the store repo.
+git_commit: true
+# Re-import decision-queue.md files from repos_dir every N minutes; 0 = off.
+import_minutes: 30
+
+# Owner adapters, none in this sample. The shape, for reference:
+# adapters:
+#   - module: my_adapter_module
+#     path: /home/dragonos/adapters
+#     options: {}
+# The GitHub PR adapter DragonOS ships (README "GitHub pull requests"):
+#   - module: dragonos.adapters.github
+#     options:
+#       repos: [acme/widgets]
+#       token_file: /home/dragonos/.cred/github-pr-token
+#       # project_map: {acme/widgets: widgets}
+#       # merge_method: merge
+adapters: []
+
+# Seconds an adapter's fetch may run on an import pass before it counts as failed (default 60).
+# fetch_timeout: 60
+
+# v0.14.1: file the day's brief as one "Morning brief" card at brief_hour (replaces yesterday's card).
+# brief_card: true
+# Publish a redacted copy of each day's brief to <repo_path>/<path>/<date>.md in a dedicated clone,
+# pushed to branch. All three keys are required; leave the block out to keep the brief unpublished.
+# brief_publish:
+#   repo_path: /home/dragonos/repos/_publish/widgets
+#   branch: dragonos-brief
+#   path: ops/brief
+
+# v0.12.0: extra turns a lane that stops with rubric criteria still open gets to grade them (0 = off).
+# rubric_retries: 1
+# v0.12.0: the host default daily usage ceiling per project, usage (API-equivalent) USD; 0 = off.
+# A project's own value (`dragonos projects set-usage-ceiling`) wins.
+# usage_ceiling_day: 0
+
+# The owner's vocabulary (v0.12.0). All six keys are optional; leave them out for the generic defaults
+# shown here. A host's `capabilities` must be words from `capability_words`.
+# capability_words: [browser, desktop]
+# Regexes (case-insensitive) that read an item's needs from its title and body; default: none.
+# needs_rules:
+#   browser: ['\bopen the site\b']
+#   desktop: ['\bscreenshot the app\b']
+# Card classes, ordered, first match wins; a list here replaces the whole default table.
+# card_classes:
+#   - {class: listing, words: [listing, submit, publish, go-live]}
+#   - {class: pricing, words: [price, pricing]}
+#   - {class: money, words: [refund, payment, "pay ", invoice]}
+#   - {class: customer, words: [customer]}
+#   - {class: legal, words: [legal, contract, signature, "sign "]}
+#   - {class: identity, words: [identity, credential, password]}
+#   - {class: config, words: [config, connector]}
+# Where a project keeps its decision queue, its pickup doc, and folders discovery skips.
+# queue_places: [decision-queue.md, ops/decision-queue.md]
+# pickup_names: [docs/status.md, STATUS.md, docs/STATUS.md, NEXT.md, docs/NEXT.md]
+# skip_names: [Archive, node_modules, .git, _wt]
+
+# The phone (Plan 5b). All four are optional; the defaults are shown in README.md "Config".
+# The zone of the brief hour and date, quiet hours and daily counts; unset = the box's local time.
+# timezone: Europe/Berlin
+# quiet_hours: "22:00-07:00"  # no push except major items, and no spoken arrival lines when voice.quiet_hours is empty
+# The HTTPS address the phone opens (tailscale serve); no path.
+# public_url: https://mybox.example-tailnet.ts.net
+# The contact push services see in the VAPID claim (mailto: or https://).
+# push_subject: mailto:you@example.com
+
+voice:
+  tts: true
+  # "small" downloads the model on first use. For an offline box, put the model folder on disk and
+  # give its path here instead (see README.md).
+  whisper_model: small
+  # piper_binary: /opt/piper/piper
+  # piper_voice: /opt/piper/voices/example.onnx
+
+# The git/gh gate (v0.13.2): shims in front of git and gh in every session and lane, carding a push to a default
+# branch, a force push, gh merge/release/delete and other effects before they run. On by default; `gate: false` turns it off.
+# gate:
+#   enabled: true
+#   allow_s: 600   # seconds an answered gate request stays good (one use per approval)
+#   wait_s: 540    # seconds a shim waits on the owner's card
+
+# Release cards (Hubs Phase 6; README "Releases (off by default)"). Absent = off. Every value is proposed.
+# releases:
+#   enabled: false                 # the one switch; everything below is inert while false
+#   owner: your-github-owner
+#   confirm_dir: /var/lib/dragonos/releases   # made by your setup script; serve creates no folder
+#   confirm_hours: 4
+#   poll_seconds: 60
+#   max_open: 5
+#   apps:
+#     dragonos:
+#       repo: your-github-owner/dragonos
+#       platform: box              # box | hosted | packaged | site
+#       customer_facing: false
+#       version: {kind: self, src_dir: /opt/dragonos/src}
+#       version_file: {path: dragonos/__init__.py, pattern: '__version__ = "(.+)"'}
+#       publish: {commands: [git-tag-push, box-tagged-deploy]}
+#       customer_paths: [dragonos/desk/web/, tv/]
+#     webapp:
+#       repo: your-github-owner/webapp
+#       platform: hosted           # an app host with a Publish button (an app host with a Publish button)
+#       customer_facing: true
+#       version: {kind: http, url: "https://webapp.example.com/api/healthz", field: version}
+#       version_file: {path: package.json, pattern: '"version": "(.+)"'}
+#       timeout_minutes: 1440
+#       customer_paths: [client/src/]
+#       flags: {deps: [.replit, replit.nix]}   # the host's own platform files
+#       rollback: "Your app host, Deployments, the deployment before this one, redeploy it. The database is not rolled back. (Unverified.)"

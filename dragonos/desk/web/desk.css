@@ -1,0 +1,1459 @@
+/* The desk layout (Plan 5c: the
+   header with the project filter and one quiet status line; the needs-you list, the brief and the secondary
+   lists on the left; the card panel on the right (below the list under 900 px). Every colour, font, size,
+   space and radius comes from tokens.css (light, dark by prefers-color-scheme, forced by data-theme); this
+   sheet defines no tokens of its own. The card's insides (rows, options, details, brief text) are card.css. */
+
+html, body { margin: 0; }
+body {
+  background: var(--bg); color: var(--ink);
+  font: var(--fs-md)/var(--lh-text) var(--font-sans);
+  min-height: 100vh;
+}
+button { font: inherit; color: inherit; }
+a { color: inherit; }
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
+/* ---- header: name, project filter, status line ----------------------------- */
+.top {
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-4); min-width: 0;
+  padding: var(--sp-3) var(--sp-6);
+  border-bottom: 1px solid var(--line);
+}
+.top h1 { font: 500 var(--fs-md)/1 var(--font-sans); margin: 0; letter-spacing: .01em; flex: 0 0 auto; }
+.filter {
+  display: flex; gap: var(--sp-1); overflow-x: auto; scrollbar-width: none; min-width: 0; flex: 1 1 0;
+  padding-right: 40px;
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent);
+}
+.filter::-webkit-scrollbar { display: none; }
+.filter button {
+  font-size: var(--fs-sm); color: var(--ink-2); background: none; cursor: pointer;
+  padding: .35em .8em; border-radius: var(--r-pill); border: 1px solid transparent; white-space: nowrap;
+}
+.filter button[aria-pressed="true"] { color: var(--ink); background: var(--surface-2); }
+@media (hover: hover) { .filter button:hover { color: var(--ink); } }
+.status {
+  display: flex; align-items: baseline; gap: var(--sp-3); margin: 0; flex: 0 1 auto; min-width: 0;
+  font-size: var(--fs-xs); color: var(--ink-3); white-space: nowrap; overflow: hidden;
+}
+/* 0.13.0.post1: the status line shrinks inside its own box (each part cut with an ellipsis, the count kept) and
+   never runs under Tick now, the theme or the layout link */
+.status > * { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.status > .need-count { flex: none; }
+.status .hosts { display: inline-flex; gap: var(--sp-3); }
+.status .hosts[hidden] { display: none; }
+.status .ok::before, .status .off::before {
+  content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%;
+  margin: 0 .5em 1px 0; background: var(--accent);
+}
+.status .off::before { background: var(--warn); }
+.orch-status { overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 1100px) { .status .starts { display: none; } }
+.orch-result { font-size: var(--fs-xs); color: var(--ink-3); }
+.orch-result:empty { display: none; }
+.orch-result.error { color: var(--warn); }
+.theme, .mode-switch {
+  font-size: var(--fs-xs); color: var(--ink-3); white-space: nowrap; flex: 0 0 auto;
+  background: none; border: 0; padding: 0; cursor: pointer;
+}
+@media (hover: hover) { .theme:hover, .mode-switch:hover { color: var(--ink); } }
+.errors { flex-basis: 100%; margin: 0; color: var(--warn); font-size: var(--fs-sm); }
+
+/* ---- two columns ------------------------------------------------------------ */
+.work {
+  display: grid; grid-template-columns: minmax(300px, 400px) minmax(0, 1fr);
+  gap: var(--sp-6); padding: var(--sp-5) var(--sp-6) var(--sp-6);
+  max-width: 1440px; margin: 0 auto;
+}
+@media (max-width: 1100px) { .work { grid-template-columns: minmax(280px, 340px) minmax(0, 1fr); gap: var(--sp-5); } }
+@media (max-width: 900px) { .work { grid-template-columns: minmax(0, 1fr); } }
+.list-col, .card-col { min-width: 0; }
+
+/* ---- the list ----------------------------------------------------------------- */
+.list-col h2 {
+  display: flex; align-items: baseline; gap: var(--sp-2);
+  font: 500 var(--fs-sm)/1 var(--font-sans); color: var(--ink-2);
+  margin: 0 0 var(--sp-2); padding: 0 var(--sp-2);
+}
+.list-col h2 .n { color: var(--ink-3); font-weight: 400; }
+.rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.list-band { margin-bottom: var(--sp-5); }
+.band.side { margin-top: var(--sp-5); }
+.side .row .q { color: var(--ink-2); }
+.empty { color: var(--ink-3); font-size: var(--fs-sm); margin: 0; padding: var(--sp-1) var(--sp-2); }
+.empty code { font-family: var(--font-mono); }
+.chip {
+  font: 500 var(--fs-xs)/1 var(--font-sans); color: var(--ink-2);
+  border: 1px solid var(--line); border-radius: var(--r-pill); padding: .25em .6em; white-space: nowrap;
+}
+.row .lane-asks, .lane-asks { color: var(--warn); border-color: var(--warn); }
+
+/* ---- the brief (rendered, collapsed) ------------------------------------------------ */
+.brief { border-top: 1px solid var(--line); padding-top: var(--sp-3); }
+.brief[hidden] { display: none; }
+.brief > summary {
+  cursor: pointer; list-style: none; display: flex; align-items: baseline; gap: var(--sp-2);
+  font: 500 var(--fs-sm)/1 var(--font-sans); color: var(--ink-2); padding: var(--sp-1) var(--sp-2);
+}
+.brief > summary::-webkit-details-marker { display: none; }
+.brief > summary::before { content: "▸"; color: var(--ink-3); font-size: .8em; }
+.brief[open] > summary::before { content: "▾"; }
+.brief .date { color: var(--ink-3); font-weight: 400; }
+.brief .brief-body { padding: var(--sp-2) var(--sp-2) 0; }
+.brief-empty { border-top: 1px solid var(--line); padding-top: var(--sp-3); }
+
+/* ---- projects (secondary) ---------------------------------------------------------- */
+.cards { display: grid; gap: var(--sp-2); padding: 0 var(--sp-2); }
+.cards .card {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-row);
+  padding: var(--sp-2) var(--sp-3); font-size: var(--fs-sm);
+}
+.cards .card h3 { display: flex; align-items: center; gap: var(--sp-2); margin: 0 0 var(--sp-1); font-size: var(--fs-sm); font-weight: 500; }
+.cards .card dl { margin: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px var(--sp-3); }
+.cards .card dt { color: var(--ink-3); }
+.cards .card dd { margin: 0; color: var(--ink-2); overflow-wrap: anywhere; }
+.badge {
+  margin-left: auto; color: var(--accent-ink); background: var(--accent);
+  border-radius: var(--r-pill); padding: 0 var(--sp-2); font-size: var(--fs-xs); font-weight: 600;
+}
+
+/* ---- the card panel -------------------------------------------------------------------- */
+.panel {
+  position: relative; max-width: 640px;
+  background: var(--surface); color: var(--ink);
+  border: 1px solid var(--line); border-radius: var(--r-panel); box-shadow: var(--shadow-panel);
+  padding: var(--sp-5) var(--sp-6);
+}
+.panel[hidden] { display: none; }
+.panel-empty { max-width: 640px; padding: var(--sp-6) 0; text-align: center; }
+.panel-close {
+  position: absolute; top: var(--sp-2); right: var(--sp-2);
+  width: 2rem; height: 2rem; border: 0; border-radius: var(--r-pill); background: none;
+  color: var(--ink-3); font-size: 1.4rem; line-height: 1; cursor: pointer;
+}
+.panel-close:hover { color: var(--ink); background: var(--surface-2); }
+.panel .meta { padding-right: var(--sp-6); }
+.panel .card-q { padding-right: var(--sp-5); }
+@media (min-width: 1200px) { .panel .card-q { font-size: var(--fs-3xl); } }
+.laptop-meta { margin: 0 0 var(--sp-2); font: var(--fs-xs)/var(--lh-text) var(--font-mono); color: var(--ink-2); overflow-wrap: anywhere; }
+.laptop-note {
+  margin: 0 0 var(--sp-4); font-size: var(--fs-sm); color: var(--warn); background: var(--warn-soft);
+  border-radius: var(--r-row); padding: var(--sp-2) var(--sp-3);
+}
+.answer fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+.answer fieldset[hidden] { display: none; }
+/* Plan 5a: the card-only confirm panel (desk.js showConfirm): the exact payload, then Confirm / Back. */
+.confirm {
+  margin: var(--sp-3) 0 0; padding: var(--sp-3); border: 1px solid var(--warn); border-radius: var(--r-row);
+  background: var(--warn-soft);
+}
+.confirm[hidden] { display: none; }
+.confirm-h { margin: 0 0 var(--sp-2); font-weight: 500; }
+.confirm-payload { margin: 0 0 var(--sp-3); white-space: pre-wrap; overflow-wrap: anywhere; }
+.confirm-actions { display: flex; gap: var(--sp-2); flex-wrap: wrap; }
+.note-hint { margin: var(--sp-1) 0 0; font-size: var(--fs-xs); color: var(--ink-3); }
+.other { display: flex; gap: var(--sp-2); align-items: center; }
+.answer-note { margin: 0 0 var(--sp-2); }
+.answer-note input {
+  display: block; box-sizing: border-box; width: 100%; min-width: 0; font: inherit; color: inherit; background: var(--bg);
+  border: 1px solid var(--line); border-radius: var(--r-pill); padding: .5em 1em;
+}
+.answer-note input::placeholder { color: var(--ink-3); }
+.primary {
+  font: inherit; font-weight: 500; padding: .55em 1.1em; cursor: pointer;
+  border: 1px solid var(--accent); border-radius: var(--r-pill);
+  background: var(--accent); color: var(--accent-ink);
+}
+.primary:disabled { background: transparent; color: var(--ink-3); border-color: var(--line); cursor: not-allowed; }
+/* one primary on the phone, honey (day adds the hematite edge in tokens.css); night is unchanged */
+[data-mode=phone] .primary:not(:disabled) { background: var(--accent-fill); color: var(--accent-fill-ink); border-color: var(--accent-fill); }
+.secondary {
+  font: inherit; color: var(--ink); background: var(--surface); cursor: pointer;
+  border: 1px solid var(--line-strong); border-radius: var(--r-pill); padding: .4em .9em;
+}
+.secondary.small { font-size: var(--fs-xs); padding: .25em .7em; flex: 0 0 auto; }
+.secondary:disabled { color: var(--ink-3); border-color: var(--line); cursor: not-allowed; }
+.secondary[hidden] { display: none; }
+.result {
+  white-space: pre-line; font: var(--fs-xs)/var(--lh-text) var(--font-mono); color: var(--ink-2);
+  overflow-wrap: anywhere; margin: var(--sp-2) 0 0;
+}
+.result:empty { display: none; }
+.result.error { color: var(--warn); }
+
+/* ---- lane section (under the card) ------------------------------------------------------- */
+.lane { border-top: 1px solid var(--line); margin: var(--sp-5) 0 0; padding-top: var(--sp-3); display: grid; gap: var(--sp-2); }
+.lane[hidden] { display: none; }
+.lane h3 { margin: 0; font: 500 var(--fs-sm)/1.3 var(--font-sans); color: var(--ink-2); }
+.lane-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--sp-1) var(--sp-3); }
+.lane-status { margin: 0; font-size: var(--fs-sm); }
+.lane-budget { color: var(--ink-3); font-size: var(--fs-xs); }
+.lane-pending {
+  border: 1px solid var(--accent); border-radius: var(--r-panel); padding: var(--sp-2) var(--sp-3);
+  display: grid; gap: var(--sp-2);
+}
+.lane-pending[hidden] { display: none; }
+.lane-pending .options { margin: 0; }
+.lane-card-h { margin: 0; font-weight: 600; }
+.lane-q { display: grid; gap: var(--sp-1); }
+.lane-q-text { margin: 0; overflow-wrap: anywhere; }
+.lane-hint { color: var(--ink-2); font-size: var(--fs-sm); margin: 0; }
+.lane-pending input, .lane-compose textarea {
+  font: inherit; color: inherit; background: var(--bg);
+  border: 1px solid var(--line); border-radius: var(--r-field); padding: .4em .7em;
+}
+.lane-pending .opt .rec { font-size: var(--fs-xs); color: var(--accent); margin-left: var(--sp-2); }
+.lane-input, .chat details > pre {
+  white-space: pre-wrap; overflow-wrap: anywhere; font: var(--fs-xs)/var(--lh-text) var(--font-mono);
+  background: var(--surface-2); border-radius: var(--r-row); padding: var(--sp-2); margin: var(--sp-1) 0 0;
+  max-height: 16rem; overflow: auto;
+}
+.chat { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-1); max-height: 50vh; overflow: auto; }
+.chat > li { text-align: left; justify-self: start; max-width: 90%; overflow-wrap: anywhere; font-size: var(--fs-sm); }
+.chat p { margin: 0; white-space: pre-wrap; }
+.chat .assistant { background: var(--bg); border-radius: var(--r-row); padding: var(--sp-1) var(--sp-3); }
+.chat .owner {
+  justify-self: end; text-align: right; background: var(--surface-2);
+  border-radius: var(--r-row); padding: var(--sp-1) var(--sp-3);
+}
+.chat .owner.context { text-align: left; }
+.chat .queued { opacity: .75; font-style: italic; }
+.chat .tool.error summary { color: var(--warn); }
+.chat summary { cursor: pointer; font: var(--fs-xs)/var(--lh-text) var(--font-mono); }
+.chat .meta { display: block; margin: 0; color: var(--ink-3); font-size: var(--fs-xs); }
+.lane-compose { display: grid; gap: var(--sp-1); }
+.lane-compose label { font-size: var(--fs-sm); color: var(--ink-2); }
+.lane-compose textarea { width: 100%; resize: vertical; }
+.lane-buttons { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .row, .opt { transition: border-color .15s ease, background-color .15s ease; }
+}
+
+/* ---- the fold and the key legend (shared defaults; the desk rules below give them their look) ---------- */
+.fold { margin-top: var(--sp-5); }
+.fold > summary {
+  cursor: pointer; list-style: none; display: flex; align-items: baseline; gap: var(--sp-2);
+  font-size: var(--fs-sm); color: var(--ink-2); padding: var(--sp-1) var(--sp-2);
+}
+.fold > summary::-webkit-details-marker { display: none; }
+.fold > summary::before { content: "▸"; color: var(--ink-3); font-size: .8em; }
+.fold[open] > summary::before { content: "▾"; }
+.keys-btn {
+  flex: 0 0 auto; width: 34px; height: 34px; border-radius: 50%; padding: 0; cursor: pointer;
+  border: 2px solid var(--line-strong); background: none; color: var(--ink); font-weight: 700;
+}
+.keys-legend[hidden] { display: none !important; }
+.keys-legend {
+  position: absolute; top: 64px; right: var(--sp-6); z-index: 6; min-width: 300px;
+  background: var(--surface); color: var(--ink); border: 1px solid var(--line-strong);
+  border-radius: var(--r-panel); box-shadow: var(--shadow-panel); padding: var(--sp-3) var(--sp-4);
+}
+.keys-h { margin: 0 0 var(--sp-2); font-size: var(--fs-sm); color: var(--ink-2); }
+.keys { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--sp-1) var(--sp-4); margin: 0; }
+.keys dt { margin: 0; }
+.keys dd { margin: 0; color: var(--ink-2); }
+.keys kbd {
+  font: 700 var(--fs-sm)/1 var(--font-sans); background: var(--surface-2); border-radius: var(--r-row);
+  padding: .2em .5em; white-space: nowrap;
+}
+
+/* ---- Hearth G4: the desk by day (html[data-mode=desk]; looks: the mockups' identity-3.html desk) ------------
+   Linen ground, a 64 px header (the dragon mark in amber, "Desk", the filter, status as a glyph plus a word,
+   "?"), a 420 px list and the card at 17 px with a 34 px question. No pills on the desk: state is a 13 px
+   glyph plus words (`.pill` keeps card.css's look on the phone at night). The lane stays under the card in
+   the panel, as today's template has it. */
+[data-mode=desk]:not([data-embed]) body { font-size: 17px; }
+[data-mode=desk]:not([data-embed]) .top {
+  position: relative; min-height: 64px; box-sizing: border-box; flex-wrap: nowrap;
+  gap: var(--sp-2) 22px; padding: 0 32px;
+}
+[data-mode=desk]:not([data-embed]) .top-mark {
+  display: block; flex: 0 0 auto; width: 36px; height: 36px; color: var(--accent);   /* the sprite's currentColor */
+}
+[data-mode=desk]:not([data-embed]) .top h1 { font-size: 20px; font-weight: 700; }
+[data-mode=desk]:not([data-embed]) .filter button { font-size: 16px; padding: 8px 14px; border-radius: 12px; }
+[data-mode=desk]:not([data-embed]) .filter button[aria-pressed="true"] { background: var(--surface); color: var(--ink); font-weight: 700; }
+[data-mode=desk]:not([data-embed]) .status { font-size: 15px; color: var(--ink-2); gap: 18px; margin-left: auto; }
+/* 0.13.0.post1: the filter keeps room for a few projects (it scrolls inside its box); the status gives way first */
+[data-mode=desk]:not([data-embed]) .filter { flex: 1 1 0; min-width: 160px; }
+[data-mode=desk]:not([data-embed]) #tick-now,
+[data-mode=desk]:not([data-embed]) .keys-btn { flex: 0 0 auto; }
+@media (max-width: 900px) {
+  [data-mode=desk]:not([data-embed]) .top { flex-wrap: wrap; padding: 8px 24px; }
+  [data-mode=desk]:not([data-embed]) .status { order: 20; flex: 1 1 100%; margin-left: 0; }
+}
+[data-mode=desk]:not([data-embed]) .status .ok::before {
+  content: "✓"; width: auto; height: auto; border-radius: 0; background: none; color: var(--ok); font-weight: 700;
+}
+[data-mode=desk]:not([data-embed]) .status .off::before {
+  content: "■"; width: auto; height: auto; border-radius: 0; background: none; color: var(--warn); font-size: .75em;
+}
+[data-mode=desk]:not([data-embed]) .work {
+  grid-template-columns: 420px minmax(0, 1fr); gap: 0; padding: 0; max-width: none;
+}
+[data-mode=desk]:not([data-embed]) .list-col { padding: 22px 22px 22px 32px; border-right: 1px solid var(--line); }
+[data-mode=desk]:not([data-embed]) .card-col { padding: 30px 48px 20px; }
+@media (max-width: 1100px) { [data-mode=desk]:not([data-embed]) .work { grid-template-columns: 360px minmax(0, 1fr); } }
+@media (max-width: 900px) {
+  [data-mode=desk]:not([data-embed]) .work { grid-template-columns: minmax(0, 1fr); }
+  [data-mode=desk]:not([data-embed]) .list-col { border-right: 0; }
+}
+/* the one-sentence brief and its budget bar (renderBriefStrip) */
+[data-mode=desk]:not([data-embed]) .brief-strip { display: block; margin: 0 0 18px; }
+[data-mode=desk]:not([data-embed]) .strip-line { margin: 0 0 6px; font-size: 16px; color: var(--ink-2); }
+[data-mode=desk]:not([data-embed]) .strip-bar {
+  display: block; width: 100%; height: 6px; border: 0; border-radius: 3px; appearance: none;
+  background: var(--surface-2); color: var(--accent-fill); accent-color: var(--accent-fill);
+}
+[data-mode=desk]:not([data-embed]) .strip-bar::-webkit-progress-bar { background: var(--surface-2); border-radius: 3px; }
+[data-mode=desk]:not([data-embed]) .strip-bar::-webkit-progress-value { background: var(--accent-fill); border-radius: 3px; }
+[data-mode=desk]:not([data-embed]) .strip-bar::-moz-progress-bar { background: var(--accent-fill); border-radius: 3px; }
+[data-mode=desk]:not([data-embed]) .strip-starts { margin: 4px 0 0; font-size: 14px; color: var(--ink-3); }
+[data-mode=desk]:not([data-embed]) .list-col h2 { font-family: var(--font-display); font-size: 15px; font-weight: 600; letter-spacing: -.005em; margin: 16px 0 6px; }
+[data-mode=desk]:not([data-embed]) .band.side { margin-top: 0; }
+/* rows: a 13 px state glyph, the question, the meta in words */
+[data-mode=desk]:not([data-embed]) .row { grid-template-columns: 13px minmax(0, 1fr) auto; column-gap: 12px; padding: 8px 12px; border-radius: 16px; }
+[data-mode=desk]:not([data-embed]) .row .dot { width: 13px; height: 13px; border-radius: 3px; margin-top: .4em; }
+[data-mode=desk]:not([data-embed]) .row.needs .dot { background: var(--accent-fill); box-shadow: 0 0 0 2px var(--ink) inset; }
+[data-mode=desk]:not([data-embed]) .row:not(.needs) .dot { box-shadow: 0 0 0 2px var(--ink-3) inset; }
+[data-mode=desk]:not([data-embed]) #blocked .row .dot { background: var(--warn); box-shadow: none; }
+[data-mode=desk]:not([data-embed]) .row.done .dot { box-shadow: none; }
+[data-mode=desk]:not([data-embed]) .row.done .dot::before { content: "✓"; color: var(--ok); font-weight: 700; font-size: 13px; line-height: 1; }
+[data-mode=desk]:not([data-embed]) .row .q { font: 700 16px/1.3 var(--font-sans); }
+[data-mode=desk]:not([data-embed]) .row:not(.needs) .q { font-weight: 400; color: var(--ink-2); }
+[data-mode=desk]:not([data-embed]) .row .meta { font-size: 14px; }
+[data-mode=desk]:not([data-embed]) .row[aria-current="true"] { background: var(--surface); box-shadow: inset 4px 0 0 var(--accent-fill); }
+/* no pills on the desk: chips and pills read as words */
+[data-mode=desk]:not([data-embed]) .pill,
+[data-mode=desk]:not([data-embed]) .row .chip,
+[data-mode=desk]:not([data-embed]) .chip {
+  background: none; border: 0; border-radius: 0; padding: 0; font-size: 14px; color: var(--ink-3);
+}
+[data-mode=desk]:not([data-embed]) .row .lane-asks { color: var(--danger); font-weight: 700; }
+[data-mode=desk]:not([data-embed]) .row .lane-facts { grid-column: 2; margin-top: 2px; font-size: 14px; color: var(--ink-3); }
+[data-mode=desk]:not([data-embed]) .lane-facts .unpushed { color: var(--danger); font-weight: 700; }
+[data-mode=desk]:not([data-embed]) .fold { margin: 12px 0 0; }
+/* 4b: the fold's four lines as the mockup draws them: a 13 px glyph slot in line with the rows' glyphs (a frost
+   square for Blocked, a moss tick for Done today, an empty slot for the rest); the ▸ sits at the right edge of the
+   first line instead of hanging in the gutter */
+[data-mode=desk]:not([data-embed]) .fold > summary {
+  position: relative; display: grid; gap: 6px; font-size: 15px; padding: 4px 28px 4px 12px;
+}
+[data-mode=desk]:not([data-embed]) .fold > summary::before { position: absolute; right: 10px; top: 6px; margin: 0; }
+[data-mode=desk]:not([data-embed]) .fold-line { display: flex; align-items: center; gap: 12px; }
+[data-mode=desk]:not([data-embed]) .fold-line::before { content: ""; flex: 0 0 auto; width: 13px; height: 13px; border-radius: 3px; }
+[data-mode=desk]:not([data-embed]) .fold-line.blocked::before { background: var(--warn); }
+[data-mode=desk]:not([data-embed]) .fold-line.done::before {
+  content: "✓"; color: var(--ok); font-weight: 700; font-size: 13px; line-height: 13px; text-align: center;
+}
+/* the card */
+[data-mode=desk]:not([data-embed]) .panel {
+  max-width: 900px; background: none; border: 0; border-radius: 0; box-shadow: none; padding: 0;
+}
+[data-mode=desk]:not([data-embed]) .panel:focus { outline: none; }
+[data-mode=desk]:not([data-embed]) .panel .meta { font-size: 15px; }
+[data-mode=desk]:not([data-embed]) .panel .card-q { font-size: 34px; line-height: 1.15; font-family: var(--font-display); font-weight: 600; letter-spacing: -.005em; max-width: 26ch; }
+[data-mode=desk]:not([data-embed]) .why { font-size: 17px; max-width: 58ch; }
+[data-mode=desk]:not([data-embed]) .opt { min-height: 54px; border-width: 2px; border-radius: 22px; max-width: 720px; }
+[data-mode=desk]:not([data-embed]) .other, [data-mode=desk]:not([data-embed]) .answer-note { max-width: 720px; }
+[data-mode=desk]:not([data-embed]) .answer-note input { min-height: 46px; box-sizing: border-box; border-radius: 14px; background: var(--surface); }
+[data-mode=desk]:not([data-embed]) #answer-btn { min-height: 46px; padding: 0 20px; font-weight: 700; color: var(--accent-fill-ink);
+  background: var(--accent-fill); border-color: var(--accent-fill); }
+[data-mode=desk]:not([data-embed]) #answer-btn:disabled { background: transparent; color: var(--ink-3); border-color: var(--line); }
+[data-mode=desk]:not([data-embed]) .talk { min-height: 46px; padding: 0 20px; font-weight: 700; border-width: 2px; }
+[data-mode=desk]:not([data-embed]) .talk[aria-pressed=true] { box-shadow: 0 0 0 3px var(--bg), 0 0 0 6px var(--ink); }
+/* the lane tile under the card: today's template, a tile around it */
+[data-mode=desk]:not([data-embed]) .lane {
+  margin-top: 18px; background: var(--surface); border: 0; border-radius: 22px; padding: 16px 20px; max-width: 900px;
+}
+/* B4: the keys' focus ring (Confirm on the sheet, the filter, the lane box) */
+[data-mode=desk]:not([data-embed]) :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+
+/* v0.12.2 Task 6 (G6): select mode on the desk, driven by the keys x, Shift-J / Shift-K, a and u (and the click). The
+   bulk bar sits at the foot of the list column (sticky) with 48 px buttons in equal parts; the hold strip rides above
+   it (desk.js sets data-select and --bulk-h while the bar shows) and lives for the 20 s window of a bulk answer. A
+   selected row shows the check and the accent bar (never colour alone); the key cursor is a dashed outline. Nothing
+   here reaches the TV page: every rule is scoped `[data-mode=desk]:not([data-embed])`. */
+[data-mode=desk]:not([data-embed]) .bulk-bar {
+  position: sticky; bottom: 0; z-index: 2; display: flex; flex-direction: column; gap: 4px;
+  margin: 12px -22px 0 -32px; padding: 8px 22px 10px 32px; background: var(--bg); border-top: 1px solid var(--line);
+}
+[data-mode=desk]:not([data-embed]) .bulk-buttons { display: flex; gap: 8px; }
+[data-mode=desk]:not([data-embed]) .bulk-bar button {
+  flex: 1 1 0; min-width: 0; min-height: 48px; padding: 0 10px; font-size: 16px; font-weight: 700; cursor: pointer;
+  color: var(--ink); background: none; border: 2px solid var(--line-strong); border-radius: 22px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+[data-mode=desk]:not([data-embed]) .bulk-bar .bulk-answer { color: var(--accent-fill-ink); background: var(--accent-fill); border-color: var(--accent-fill); }
+[data-mode=desk]:not([data-embed]) .bulk-bar button[hidden], [data-mode=desk]:not([data-embed]) .bulk-count[hidden] { display: none; }
+[data-mode=desk]:not([data-embed]) .bulk-bar button:disabled { opacity: .55; cursor: not-allowed; }
+[data-mode=desk]:not([data-embed]) .bulk-count { margin: 0; font-size: 14px; color: var(--ink-2); text-align: center; }
+[data-mode=desk]:not([data-embed]) .filter .sel-n { padding: 0 10px 0 0; font-weight: 700; color: var(--ink); white-space: nowrap; }
+[data-mode=desk]:not([data-embed]) .row[aria-selected] { position: relative; padding-right: 44px; }
+[data-mode=desk]:not([data-embed]) .row[aria-selected="true"] { background: var(--surface-2); box-shadow: inset 4px 0 0 var(--accent-fill); }
+[data-mode=desk]:not([data-embed]) .row.cursor { outline: 2px dashed var(--ink-2); outline-offset: -2px; }
+[data-mode=desk]:not([data-embed]) .sel-check {
+  position: absolute; top: 50%; right: 8px; display: flex; align-items: center; justify-content: center;
+  width: 28px; height: 28px; margin-top: -14px; pointer-events: none;
+}
+[data-mode=desk]:not([data-embed]) .sel-check::before {
+  content: ""; box-sizing: border-box; width: 20px; height: 20px; border: 2px solid var(--ink-2); border-radius: 6px;
+  background: var(--surface);
+}
+[data-mode=desk]:not([data-embed]) .row[aria-selected="true"] .sel-check::before { background: var(--accent-fill); border-color: var(--ink); }
+[data-mode=desk]:not([data-embed]) .row[aria-selected="true"] .sel-check::after {
+  content: "✓"; position: absolute; font: 700 15px/1 var(--font-sans); color: var(--accent-fill-ink);
+}
+/* the hold strip and the note (u undoes the newest hold inside its window) */
+[data-mode=desk]:not([data-embed]) .hold-strip[hidden], [data-mode=desk]:not([data-embed]) .list-note[hidden] { display: none !important; }
+[data-mode=desk]:not([data-embed]) .hold-dock {
+  position: sticky; bottom: 0; z-index: 3; display: flex; flex-direction: column; gap: 8px; margin-top: 8px;
+}
+[data-mode=desk]:not([data-embed]) .list-col[data-select] .hold-dock {
+  bottom: 112px; bottom: var(--bulk-h, 112px);
+}
+[data-mode=desk]:not([data-embed]) .list-note {
+  margin: 0; padding: 8px 14px; font-size: 15px; color: var(--ink); background: var(--surface);
+  border: 1px solid var(--line-strong); border-radius: 16px;
+}
+[data-mode=desk]:not([data-embed]) .hold-strip {
+  position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center;
+  column-gap: 12px; box-sizing: border-box; height: 56px; overflow: hidden; padding: 0 4px 0 16px;
+  color: var(--ink); background: var(--surface); border: 2px solid var(--line-strong); border-radius: 16px;
+}
+[data-mode=desk]:not([data-embed]) .hold-line {
+  margin: 0; min-width: 0; font-size: 15px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+[data-mode=desk]:not([data-embed]) .hold-count { font-size: 14px; color: var(--ink-2); white-space: nowrap; }
+[data-mode=desk]:not([data-embed]) .hold-undo {
+  min-height: 48px; min-width: 48px; padding: 0 16px; font-weight: 700; cursor: pointer;
+  color: var(--accent-fill-ink); background: var(--accent-fill); border: 0; border-radius: 999px;
+}
+[data-mode=desk]:not([data-embed]) .hold-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; }
+[data-mode=desk]:not([data-embed]) .hold-bar[hidden] { display: none; }
+[data-mode=desk]:not([data-embed]) .hold-fill { display: block; height: 100%; background: var(--accent); transform-origin: left center; }
+@media (prefers-reduced-motion: no-preference) {
+  [data-mode=desk]:not([data-embed]) .hold-fill { animation: hold-empty linear forwards; animation-duration: 20s; }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-mode=desk]:not([data-embed]) .hold-bar { display: none; }
+}
+
+/* ---- the phone's screens (desk.js shows them only on the phone) ----------------------------------- */
+.screen-bar, .phone-list, .brief-screen, .phone-status, .quiet-hours, .brief-link, .notify, .brief-strip,
+.list-dock, .top-mark, .list-tools, .hold-dock, .bulk-bar { display: none; }
+/* v0.12.2 G3.2: the header's bar wraps the mark, name and phone status; off the phone it adds no box */
+.top-bar { display: contents; }
+.brief-screen[hidden], .phone-list[hidden], .phone-status[hidden], .quiet-hours[hidden], .brief-link[hidden],
+.notify[hidden], .brief-strip[hidden], .list-dock[hidden], .strip-bar[hidden], .strip-starts[hidden],
+.list-col[hidden], .card-col[hidden], .bulk-bar[hidden] { display: none !important; }
+
+/* ---- phone (boot.js sets html[data-mode=phone]; looks: the mockups' phone.html) ------------------
+   One screen at a time (desk.js: #list-screen | #card-screen | #brief-screen, html[data-screen]): the list of
+   cards grouped by project, the card full screen under a back bar, the brief on its own screen. */
+[data-mode=phone] body { -webkit-tap-highlight-color: transparent; overflow-x: clip; }   /* v0.13.1 H7: no sideways scroll at 390 px */
+/* the desk's keys and fold are not the phone's (its list is #phone-list) */
+[data-mode=phone] .keys-btn,
+[data-mode=phone] #run-cmd,
+[data-mode=phone] .keys-legend,
+[data-mode=phone] .fold { display: none; }
+/* v0.12.2 G3.2: the sticky header is 104 px: a 56 px bar (mark 40 + padding 8 16) and one 48 px pill line */
+[data-mode=phone] .top {
+  position: sticky; top: 0; z-index: 2; background: var(--bg); border-bottom: 0;
+  gap: 0; padding: env(safe-area-inset-top) 0 0;
+  max-width: 100%; overflow-x: clip;   /* 0.13.0.post1: the header never widens the page */
+}
+[data-mode=phone] .top-bar {
+  display: flex; align-items: center; gap: var(--sp-3); flex: 1 0 100%; box-sizing: border-box;
+  height: 56px; padding: 8px 16px;
+  min-width: 0; max-width: 100%;   /* 0.13.0.post1: its min-content (the status text) no longer sizes it */
+}
+[data-mode=phone] .top-bar h1 { flex: none; }
+[data-mode=phone][data-screen=card] .top,
+[data-mode=phone][data-screen=brief] .top,
+[data-mode=phone][data-screen=thread] .top { display: none; }   /* v0.13.1 H7: the thread has its own head */
+[data-mode=phone] .top .status,
+[data-mode=phone] #tick-now,
+[data-mode=phone] .orch-result { display: none; }
+[data-mode=phone] .phone-status {
+  display: block; flex: 0 1 auto; margin: 0 0 0 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: var(--fs-xs); color: var(--ink-3);
+}
+[data-mode=phone] .phone-status::before {
+  content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%;
+  margin: 0 .45em 1px 0; background: var(--accent);
+}
+[data-mode=phone] .phone-status.off::before { background: var(--warn); }
+/* Hearth G3: "Quiet 22:00 to 07:00; major items still ring" (desk.js renderQuiet), a line of its own */
+[data-mode=phone] .quiet-hours {
+  display: block; flex-basis: 100%; margin: 0; font-size: var(--fs-xs); color: var(--ink-3);
+}
+[data-mode=phone] .filter {
+  order: 10; flex: 1 0 100%; display: flex; align-items: center; gap: 6px; height: 48px; margin: 0;
+  padding: 0 var(--sp-4); -webkit-mask-image: none; mask-image: none;
+  box-sizing: border-box; min-width: 0; max-width: 100%; overflow-x: auto;   /* 0.13.0.post1: scrolls in its own box */
+}
+[data-mode=phone] .filter button { min-height: var(--tap); padding: 0 14px; }
+/* v0.12.2 G3.2: the quiet-hours line, Notify, Theme and the layout link, under the list (above the dock) */
+[data-mode=phone] .list-tools {
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+}
+[data-mode=phone] .theme,
+[data-mode=phone] .mode-switch {
+  display: inline-flex; align-items: center; min-height: var(--tap); padding: 0 var(--sp-1);
+  font-size: var(--fs-sm); color: var(--ink-2); background: none; border: 0; cursor: pointer;
+}
+[data-mode=phone] .theme, [data-mode=phone] .mode-switch { order: 11; font-size: var(--fs-xs); color: var(--ink-3); }
+/* Notify me (desk.js shows it on the phone list screen only): the small secondary button, tap height */
+[data-mode=phone] .notify { display: inline-flex; align-items: center; min-height: 48px; }
+[data-mode=phone] .work { display: block; padding: 0 0 calc(var(--sp-6) + env(safe-area-inset-bottom)); }
+/* Hearth G3: the dragon mark in the header (the #dragon sprite), honey */
+[data-mode=phone] .top-mark {
+  display: block; flex: 0 0 auto; width: 40px; height: 40px; color: var(--accent);   /* the sprite's currentColor */
+}
+/* Hearth G3: the list's dock under the thumb: Talk (64 px; opens the top needs-you card and listens there) and
+   the Brief tab (56 px). It is a `.dock` too, so it is sticky at the bottom like the card's (the `.dock` rule
+   below); `.dock.list-dock` outranks that rule's padding and wrap for the list only. */
+[data-mode=phone] .dock.list-dock {
+  flex-wrap: nowrap; margin-top: auto; padding: var(--sp-2) var(--sp-4) calc(var(--sp-3) + env(safe-area-inset-bottom));
+}
+[data-mode=phone] .list-dock .talk:disabled { opacity: .55; cursor: not-allowed; }
+[data-mode=phone] .list-dock .talk-note { flex: 0 1 auto; font-size: var(--fs-xs); color: var(--ink-3); }
+[data-mode=phone] .list-dock .brief-link {
+  display: inline-flex; flex: 1 1 0; justify-content: center; align-items: center; min-height: 56px;
+  font-size: var(--fs-md); font-weight: 700; color: var(--ink); background: none; cursor: pointer;
+  border: 2px solid var(--line-strong); border-radius: var(--r-pill);
+}
+/* Hearth G3: the brief strip, today's counts and the lane-start budget bar */
+[data-mode=phone] .brief-strip {
+  display: block; margin: var(--sp-2) var(--sp-4) var(--sp-3); padding: var(--sp-2) var(--sp-4);
+  background: var(--surface); border-radius: var(--r-panel);
+}
+[data-mode=phone] .strip-line { margin: 0; font-size: var(--fs-sm); color: var(--ink-2); }
+[data-mode=phone] .strip-bar {
+  display: block; width: 100%; height: 8px; margin: var(--sp-2) 0 var(--sp-1); border: 0; border-radius: 4px;
+  background: var(--surface-2); color: var(--accent); accent-color: var(--accent); appearance: none;
+}
+[data-mode=phone] .strip-bar::-webkit-progress-bar { background: var(--surface-2); border-radius: 4px; }
+[data-mode=phone] .strip-bar::-webkit-progress-value { background: var(--accent); border-radius: 4px; }
+[data-mode=phone] .strip-bar::-moz-progress-bar { background: var(--accent); border-radius: 4px; }
+[data-mode=phone] .strip-starts { margin: 0; font-size: var(--fs-xs); color: var(--ink-3); }
+
+/* the list screen: groups of cards, no brief, no secondary bands */
+[data-mode=phone] .list-band,
+[data-mode=phone] .brief,
+[data-mode=phone] .brief-empty,
+[data-mode=phone] .band.side,
+[data-mode=phone] .panel-empty,
+[data-mode=phone] .panel-close { display: none; }
+/* v0.12.2 G3.1: the one needs-you band sits under the header, the quiet project groups below it (the DOM order,
+   band first, is the visual order: no CSS order, no margin-top: auto). Headings stick under the 104 px header;
+   the sections carry no side padding so a stuck heading's background spans the screen (heading and rows pad 16). */
+[data-mode=phone] .list-col {
+  display: flex; flex-direction: column; min-height: 75vh;
+  min-height: calc(100dvh - 104px - env(safe-area-inset-top, 0px));   /* the dock sits at the foot on a short list */
+}
+/* ... and the page does not scroll: on the list the dock (sticky, with its own safe-area padding) is the foot, so
+   .work's bottom padding (32 px + the inset, for the card and brief screens) would only add a gap under it */
+[data-mode=phone][data-screen=list] .work { padding-bottom: 0; }
+[data-mode=phone] .phone-list { display: flex; flex-direction: column; flex: 1 0 auto; }
+[data-mode=phone] .group, [data-mode=phone] .needs-band { padding: 0; }
+[data-mode=phone] .needs-band h2 {
+  display: flex; align-items: baseline; gap: var(--sp-2);
+  position: sticky; top: 104px; top: calc(104px + env(safe-area-inset-top, 0px)); z-index: 1; background: var(--bg);
+  font: 600 13px/1 var(--font-display); letter-spacing: -.005em; color: var(--ink); padding: 10px var(--sp-4) 6px; margin: 0;
+}
+[data-mode=phone] .needs-band h2 .n { color: var(--ink-3); font-weight: 400; }
+[data-mode=phone] .needs-band .rows {
+  display: flex; flex-direction: column; gap: var(--sp-2); padding: 0 var(--sp-4) var(--sp-2);
+}
+[data-mode=phone] .group h2 {
+  display: flex; align-items: baseline; gap: var(--sp-2);
+  position: sticky; top: 104px; top: calc(104px + env(safe-area-inset-top, 0px)); z-index: 1; background: var(--bg);
+  font: 600 13px/1 var(--font-display); letter-spacing: -.005em; color: var(--ink-2); padding: 10px var(--sp-4) 6px; margin: 0;
+}
+[data-mode=phone] .group h2 .n { color: var(--ink-3); font-weight: 400; }
+[data-mode=phone] .group .rows { display: flex; flex-direction: column; gap: 0; padding: 0 var(--sp-4); }
+[data-mode=phone] .phone-list > .empty { padding: var(--sp-4); }
+[data-mode=phone] .row {
+  grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--sp-3); min-height: 48px;
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-panel);
+  padding: var(--sp-3) var(--sp-4);
+}
+/* v0.12.2 G3.3: quiet rows (in progress, blocked, open) are flat 48 px lines: an 8 px state cell, the question
+   (16 px / 1.3, two lines), `kind · age` on the right, no project (the sticky heading says it), no row gap.
+   Left text edge: 16 (rows) + 8 + 4 = 28 px, the same as a needs tile's (16 + 3 border + 9 padding). */
+[data-mode=phone] .row:not(.needs) {
+  grid-template-columns: 8px minmax(0, 1fr) auto; column-gap: 4px; align-items: center; min-height: 48px;
+  background: transparent; border-color: transparent; border-bottom-color: var(--line);
+  border-radius: 0; padding: 6px 12px 6px 0;
+}
+[data-mode=phone] .row:not(.needs) .dot { display: block; margin-top: 0; box-shadow: inset 0 0 0 2px var(--ink-3); }
+[data-mode=phone] .row:not(.needs) .q {
+  font-size: 16px; line-height: 1.3; -webkit-line-clamp: 2; line-clamp: 2; color: var(--ink-2);
+}
+[data-mode=phone] .row:not(.needs) .meta {
+  grid-column: 3; margin: 0; font-size: 13px; color: var(--ink-3); white-space: nowrap;
+}
+[data-mode=phone] .row:not(.needs) .chip { grid-column: 2 / -1; }
+[data-mode=phone] .row:not(.needs) .lock { display: none; }
+[data-mode=phone] .row .age[hidden] { display: none; }
+/* v0.12.2 G3.4: needs-you rows are tiles: the question clamped to two lines, the recommended chip on the meta line
+   (`project · kind` left, lock + chip right; the age stays top right), padding 12 12 12 9 inside the 3 px accent bar */
+[data-mode=phone] .row.needs {
+  grid-template-columns: minmax(0, 1fr) auto auto; min-height: 60px; border: 2px solid var(--line-strong);
+  padding: 12px 12px 12px 9px;
+}
+[data-mode=phone] .row:active { background: var(--surface-2); }
+[data-mode=phone] .row .dot { display: none; }
+[data-mode=phone] .row .q { font-size: var(--fs-lg); -webkit-line-clamp: 2; line-clamp: 2; }
+[data-mode=phone] .row.needs .q { grid-column: 1; -webkit-line-clamp: 2; line-clamp: 2; }
+[data-mode=phone] .row.needs .age { grid-column: 2 / -1; justify-self: end; }
+[data-mode=phone] .row.needs .meta { grid-column: 1; margin: var(--sp-1) 0 0; align-self: center; }
+[data-mode=phone] .row.needs .lock { grid-column: 2; width: 16px; height: 16px; align-self: center; color: var(--ink-2); }
+[data-mode=phone] .row.needs .chip { grid-column: 3; align-self: center; }
+[data-mode=phone] .row.needs { border-left: 3px solid var(--accent); }
+
+/* v0.12.2 G4: swipe gestures and the hold strip. A row pans vertically only (the browser scrolls; a horizontal move
+   is the page's swipe); the revealed action sits at the edge the row leaves, under the row (over it with reduced
+   motion, where the row never slides), at least 48 px wide and naming its action. */
+[data-mode=phone] .hold-strip[hidden], [data-mode=phone] .list-note[hidden],
+[data-mode=phone] .swipe-act[hidden] { display: none !important; }
+[data-mode=phone] li.swipe { position: relative; overflow: hidden; isolation: isolate; }   /* its z-index stays inside: the sticky headings paint over rows */
+[data-mode=phone] li.swipe > .row { position: relative; z-index: 1; touch-action: pan-y; }
+[data-mode=phone] .swipe-act {
+  position: absolute; top: 0; bottom: 0; z-index: 0; display: flex; align-items: center; min-width: 96px;
+  padding: 0 var(--sp-4); font-size: var(--fs-sm); font-weight: 700; border-radius: var(--r-panel);
+  color: var(--accent-fill-ink); background: var(--accent-fill);
+}
+[data-mode=phone] .swipe-act.right { left: 0; right: 0; justify-content: flex-start; }
+[data-mode=phone] .swipe-act.left { left: 0; right: 0; justify-content: flex-end; color: var(--ink); background: var(--surface-2); }
+/* the action fills the row's whole width now, so a quiet (transparent) row takes the page ground while it slides */
+[data-mode=phone] li.swipe:has(> .swipe-act:not([hidden])) > .row:not(.needs) { background: var(--bg); }
+/* the note and the strip ride above the list dock (its tallest: 8 + 64 Talk + 12) */
+[data-mode=phone] .hold-dock {
+  position: sticky; bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 2;
+  display: flex; flex-direction: column; gap: var(--sp-2); padding: 0 var(--sp-4);
+}
+[data-mode=phone] .hold-dock:has(> .hold-strip:not([hidden])), [data-mode=phone] .hold-dock:has(> .list-note:not([hidden])) {
+  background: var(--bg); padding-top: var(--sp-2); padding-bottom: var(--sp-2);
+}
+[data-mode=phone] .list-note {
+  margin: 0; padding: var(--sp-2) var(--sp-4); font-size: var(--fs-sm); color: var(--ink);
+  background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--r-panel);
+}
+[data-mode=phone] .hold-strip {
+  position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center;
+  column-gap: var(--sp-3); box-sizing: border-box; height: 56px; min-height: 56px; overflow: hidden;
+  padding: 0 4px 0 var(--sp-4); color: var(--ink); background: var(--surface);
+  border: 2px solid var(--line-strong); border-radius: var(--r-panel);
+}
+[data-mode=phone] .hold-line {
+  margin: 0; min-width: 0; font-size: var(--fs-sm); font-weight: 700;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+[data-mode=phone] .hold-count { font-size: var(--fs-xs); color: var(--ink-2); white-space: nowrap; }
+[data-mode=phone] .hold-undo {
+  min-height: 48px; min-width: 48px; padding: 0 var(--sp-4); font-weight: 700; cursor: pointer;
+  color: var(--accent-fill-ink); background: var(--accent-fill); border: 0; border-radius: var(--r-pill);
+}
+[data-mode=phone] .hold-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; }
+[data-mode=phone] .hold-bar[hidden] { display: none; }
+[data-mode=phone] .hold-fill { display: block; height: 100%; background: var(--accent); transform-origin: left center; }
+@media (prefers-reduced-motion: no-preference) {
+  [data-mode=phone] .hold-fill { animation: hold-empty linear forwards; animation-duration: 20s; }
+}
+@keyframes hold-empty { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+@media (prefers-reduced-motion: reduce) {
+  [data-mode=phone] .hold-bar { display: none; }
+}
+/* the Later fold at the foot of the list: this device's set-aside rows, each with Bring back */
+[data-mode=phone] .later-fold { margin: var(--sp-3) 0 0; }
+[data-mode=phone] .later-fold > summary {
+  display: flex; align-items: center; min-height: 48px; padding: 0 var(--sp-4); cursor: pointer;
+  font: 700 13px/1 var(--font-sans); color: var(--ink-2);
+}
+[data-mode=phone] .later-fold .rows {
+  display: flex; flex-direction: column; gap: var(--sp-2); margin: 0; padding: 0 var(--sp-4) var(--sp-2);
+}
+[data-mode=phone] .later-fold li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--sp-2); align-items: center; }
+[data-mode=phone] .bring-back {
+  min-height: 48px; padding: 0 var(--sp-3); font-size: var(--fs-sm); font-weight: 700; cursor: pointer;
+  color: var(--ink); background: none; border: 2px solid var(--line-strong); border-radius: var(--r-pill);
+}
+
+/* v0.12.2 G5: select mode. The bulk bar takes the list dock's place (sticky at the bottom; the dock's own rules are
+   unchanged): Later, Open, Read and "<Label> <n>", 56 px each in equal parts, and the card-only count line. A row in
+   select mode keeps a 48 x 48 check cell on its right (the row itself is the toggle); a selected row shows the check
+   and the accent bar (never colour alone); each heading carries a 48 x 48 "select group" checkbox. */
+[data-mode=phone] .bulk-bar {
+  position: sticky; bottom: 0; z-index: 2; display: flex; flex-direction: column; gap: var(--sp-1);
+  background: var(--bg); padding: var(--sp-2) var(--sp-4) calc(var(--sp-3) + env(safe-area-inset-bottom));
+}
+[data-mode=phone] .bulk-buttons { display: flex; gap: var(--sp-2); }
+/* while the bulk bar shows (desk.js sets data-select and --bulk-h, the bar's measured height + 8), the hold strip rides
+   above it, not under it: the bar with its count line is taller than the list dock's 84. Unmeasured: 112 px, the bar's
+   tallest (8 + 56 + 4 + an 18 px count line + 12) with a gap. */
+[data-mode=phone] .list-col[data-select] .hold-dock {
+  bottom: calc(112px + env(safe-area-inset-bottom)); bottom: var(--bulk-h, calc(112px + env(safe-area-inset-bottom)));
+}
+[data-mode=phone] .bulk-bar button {
+  flex: 1 1 0; min-width: 0; min-height: 56px; padding: 0 var(--sp-2); font-size: var(--fs-md); font-weight: 700;
+  color: var(--ink); background: none; border: 2px solid var(--line-strong); border-radius: var(--r-pill); cursor: pointer;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+[data-mode=phone] .bulk-bar .bulk-answer { color: var(--accent-fill-ink); background: var(--accent-fill); border-color: var(--accent-fill); }
+[data-mode=phone] .bulk-bar button[hidden], [data-mode=phone] .bulk-count[hidden] { display: none; }
+[data-mode=phone] .bulk-bar button:disabled { opacity: .55; cursor: not-allowed; }
+[data-mode=phone] .bulk-count { margin: 0; font-size: var(--fs-xs); color: var(--ink-2); text-align: center; }
+[data-mode=phone] .filter .sel-n {
+  flex: 0 0 auto; padding: 0 var(--sp-2) 0 0; font: 700 var(--fs-sm)/1 var(--font-sans); color: var(--ink);
+  white-space: nowrap;
+}
+[data-mode=phone] .row[aria-selected] { position: relative; padding-right: 56px; }
+[data-mode=phone] .row[aria-selected="true"] { background: var(--sel-fill); box-shadow: inset 4px 0 0 var(--accent); }
+[data-mode=phone] .sel-check {
+  position: absolute; top: 50%; right: 4px; display: flex; align-items: center; justify-content: center;
+  width: 48px; height: 48px; margin-top: -24px; pointer-events: none;
+}
+[data-mode=phone] .sel-group {
+  position: relative; display: inline-flex; align-items: center; justify-content: center; align-self: center;
+  width: 48px; height: 48px; margin: -12px -12px -12px auto; padding: 0; background: none; border: 0; cursor: pointer;
+}
+[data-mode=phone] .sel-check::before, [data-mode=phone] .sel-group::before {
+  content: ""; box-sizing: border-box; width: 22px; height: 22px; border: 2px solid var(--ink-2); border-radius: 6px;
+  background: var(--surface);
+}
+[data-mode=phone] .row[aria-selected="true"] .sel-check::before,
+[data-mode=phone] .sel-group[aria-checked="true"]::before { background: var(--accent-fill); border-color: var(--ink); }
+[data-mode=phone] .row[aria-selected="true"] .sel-check::after,
+[data-mode=phone] .sel-group[aria-checked="true"]::after {
+  content: "✓"; position: absolute; font: 700 16px/1 var(--font-sans); color: var(--accent-fill-ink);
+}
+/* G5.4 read on this device: the state dot is filled until read, hollow once read; a read needs tile's question
+   drops to regular weight (the tile has no dot cell) */
+[data-mode=phone] .row:not(.needs) .dot:not(.read) { background: var(--ink-3); }
+[data-mode=phone] .row.needs:has(> .dot.read) .q { font-weight: 400; }
+
+/* the back bar (card and brief screens) */
+[data-mode=phone] .screen-bar {
+  display: flex; align-items: center; position: sticky; top: 0; z-index: 2; background: var(--bg);
+  padding: calc(var(--sp-2) + env(safe-area-inset-top)) var(--sp-3) var(--sp-2);
+}
+[data-mode=phone] .back {
+  display: inline-flex; align-items: center; gap: .35em; min-height: var(--tap); padding: 0 var(--sp-2);
+  font-size: var(--fs-sm); color: var(--ink-2); background: none; border: 0; cursor: pointer;
+}
+[data-mode=phone] .back::before { content: "‹"; font-size: 1.5em; line-height: 1; }
+
+/* the card screen: the same panel, full screen */
+[data-mode=phone] .panel {
+  max-width: none; background: none; border: 0; border-radius: 0; box-shadow: none;
+  padding: var(--sp-2) var(--sp-4) var(--sp-6);
+}
+[data-mode=phone] .panel .meta,
+[data-mode=phone] .panel .card-q { padding-right: 0; }
+[data-mode=phone] .card-q { font-size: var(--fs-xl); font-family: var(--font-display); font-weight: 600; letter-spacing: -.005em; }
+/* Hearth 4b (G1, G3): one face on the phone (the serif is retired for questions; the TV page's embedded desk keeps
+   card.css as it was, D11a); the needs-you tiles bold, the quiet rows plain. The answer form reaches down into the
+   thumb's half: it is at least the screen less the back bar and a short head (300 px), with the options, the note
+   and the dock at its foot; a longer head only moves it down (the details and the lane follow below the fold). */
+[data-mode=phone] .row .q { font-family: var(--font-sans); }
+[data-mode=phone] .row.needs .q { font-weight: 700; }
+/* only while the card can be answered: openPanel hides the fieldset on a quiet card, and that card's result,
+   details and lane must not fall under an empty gap (4b fix 1) */
+[data-mode=phone] .panel .answer:has(> fieldset:not([hidden])) {
+  display: flex; flex-direction: column; justify-content: flex-end;
+  min-height: calc(100vh - 300px); min-height: calc(100dvh - 300px);
+}
+[data-mode=phone] .why { font-size: var(--fs-md); }
+/* day selection (phone only): a plain option has a quiet 1 px edge; recommended = a 2 px hematite edge
+   on light honey; pressed = an ink ring of 3 px in all (border + inset) and the inverted stone. Night: 2 px edges,
+   the same fill and a 1 px inset, as before. Order matters: pressed wins over recommended. */
+[data-mode=phone] .opt {
+  width: 100%; min-height: 60px; border-width: var(--opt-bw); border-color: var(--opt-line); border-radius: 28px;
+}
+[data-mode=phone] .opt.recommended { border-width: 2px; border-color: var(--accent); background: var(--rec-fill); }
+[data-mode=phone] .opt[aria-pressed="true"] {
+  border-color: var(--ink); box-shadow: inset 0 0 0 calc(3px - var(--opt-bw)) var(--ink);
+}
+[data-mode=phone] .place .needs-edit, [data-mode=phone] .place .move { min-height: 44px; padding: 0 var(--sp-3); }
+[data-mode=phone] .lane-buttons button { min-height: var(--tap); }   /* rows, stones, Answer: their own rules */
+/* Hearth G3: the card's dock (the answer form's .other row), sticky at the bottom: the note on its own line,
+   then Talk (64 px round, desk.js shows it with a speech API) and "Answer: <label>". */
+[data-mode=phone] .dock {
+  position: sticky; bottom: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center;
+  gap: var(--sp-3); background: var(--bg); padding: var(--sp-2) 0 calc(var(--sp-3) + env(safe-area-inset-bottom));
+}
+[data-mode=phone] .answer-note input {
+  min-height: 48px; padding: .7em 1em; background: var(--surface); border-radius: var(--r-field);
+}
+[data-mode=phone] #answer-btn { flex: 1 1 0; width: 100%; min-height: 56px; font-size: var(--fs-lg); font-weight: 700; }
+.talk[hidden] { display: none !important; }
+[data-mode=phone] .talk { width: 100%; min-height: var(--tap); }
+[data-mode=phone] .dock .talk {
+  flex: 0 0 auto; width: 64px; height: 64px; min-height: 64px; padding: 0; border: 0; border-radius: 50%;
+  font-weight: 700; font-size: var(--fs-sm); background: var(--accent-fill); color: var(--accent-fill-ink);
+}
+[data-mode=phone] .talk[aria-pressed=true] { border-color: var(--accent); color: var(--accent); }
+/* the dock's honey Talk while listening: its own ink on the fill, and a ring (accent on accent-fill is unreadable) */
+[data-mode=phone] .dock .talk[aria-pressed=true] {
+  color: var(--accent-fill-ink); background: var(--accent-fill);
+  box-shadow: inset 0 0 0 var(--fill-edge) var(--accent), 0 0 0 3px var(--bg), 0 0 0 6px var(--ink);
+}
+/* v0.12.2 T8 (R15a): the phone's honey actions carry the day's 2 px hematite inset edge
+   (--fill-edge; 0px at night, flat honey). One primary colour on the phone: every primary is honey. */
+[data-mode=phone] .dock .talk:not([aria-pressed=true]), [data-mode=phone] #answer-btn:not(:disabled),
+[data-mode=phone] .confirm-actions .primary:not(:disabled), [data-mode=phone] .primary:not(:disabled),
+[data-mode=phone] .bulk-bar .bulk-answer:not(:disabled), [data-mode=phone] .sessions-foot .new-session,
+[data-mode=phone] .hold-undo, [data-mode=phone] .swipe-act.right {
+  box-shadow: inset 0 0 0 var(--fill-edge) var(--accent);
+}
+[data-mode=phone] .details summary { min-height: var(--tap); }
+[data-mode=phone] .chat { max-height: none; }
+
+/* the brief screen */
+[data-mode=phone] .brief-screen { display: block; }
+[data-mode=phone] .brief-screen > h2 {
+  display: flex; align-items: baseline; gap: var(--sp-2); margin: var(--sp-2) var(--sp-4) var(--sp-3);
+  font: 600 var(--fs-xl)/var(--lh-tight) var(--font-display); letter-spacing: -.005em;
+}
+[data-mode=phone] .brief-screen .date { font: var(--fs-xs) var(--font-sans); color: var(--ink-3); }
+[data-mode=phone] .brief-screen .brief-body {
+  padding: 0 var(--sp-4); font-size: var(--fs-md); line-height: 1.5; max-width: none;   /* a reading screen */
+}
+[data-mode=phone] .brief-screen .brief-body > h2:first-child { display: none; }   /* the markdown's own "# Brief <date>": the bar says it */
+[data-mode=phone] .brief-screen .brief-body h3 {
+  font: 600 var(--fs-lg)/1.25 var(--font-display); color: var(--ink); margin: var(--sp-5) 0 var(--sp-2);
+}
+
+/* Hearth G3: the confirm floor rises from the bottom as a sheet (swipe down = Back, desk.js); Back and
+   "Confirm: <label>" (56 px) under the thumb. */
+[data-mode=phone] .confirm {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; margin: 0; max-height: 85vh; overflow: auto;
+  background: var(--surface); border: 0; border-top: 2px solid var(--line-strong); border-radius: 28px 28px 0 0;
+  padding: var(--sp-3) var(--sp-4) calc(var(--sp-5) + env(safe-area-inset-bottom));
+}
+/* the confirm sheet's scrim (desk.js confirmPanel): fixed over the card and its dock (z 2), under the
+   sheet (z 5); the same tint as the session sheet's layer; a tap on it is Back. The desk has no scrim. */
+.confirm-scrim { display: none; }
+[data-mode=phone] .confirm-scrim:not([hidden]) {
+  display: block; position: fixed; inset: 0; z-index: 4;
+  background: color-mix(in srgb, var(--ink) 45%, transparent);
+}
+[data-mode=phone] .confirm::before {
+  content: ""; display: block; width: 44px; height: 5px; margin: 0 auto var(--sp-3);
+  border-radius: 3px; background: var(--line-strong);
+}
+[data-mode=phone] .confirm-actions {
+  display: grid; grid-template-columns: 1fr 2fr; gap: var(--sp-2);
+  position: sticky; bottom: 0; margin: 0 -16px; padding: 8px 16px calc(12px + env(safe-area-inset-bottom));
+  background: var(--surface);
+}
+/* v0.12.2 G7.2: the exact face on the phone leaves room for the dock and the options (was 24rem) */
+[data-mode=phone] pre.exact { max-height: 30dvh; }
+[data-mode=phone] .confirm-actions button { min-height: 56px; font-size: var(--fs-lg); font-weight: 700; }
+
+/* ---- the desk inside the TV page (?embed=tv): forced dark by boot.js (C6), read from the couch,
+   nothing moves, nothing to press ----------------------------------------------------------------- */
+[data-embed=tv] { font-size: 26px; }   /* every rem in the desk scales with it */
+[data-embed=tv] body { font-size: 1rem; cursor: none; }
+[data-embed=tv] .work { max-width: none; }
+[data-embed=tv] *, [data-embed=tv] *::before, [data-embed=tv] *::after {
+  transition: none !important; animation: none !important; scroll-behavior: auto !important;
+}
+[data-embed=tv] .top button,
+[data-embed=tv] .mode-switch,
+[data-embed=tv] .orch-result,
+[data-embed=tv] .place,   /* Plan 5e: the TV page is unchanged */
+[data-embed=tv] .keys-btn,
+[data-embed=tv] .keys-legend,   /* Hearth B4: no keys inside the TV page */
+[data-embed=tv] .panel-close { display: none; }
+/* Hearth G4 stays off the TV page (Plan 5e: unchanged): the desk.js opens the fold there and its summary and
+   the new Done today band are hidden, so the lists show as they did; no brief strip (desk.js skips it). */
+[data-embed=tv] .fold > summary,
+[data-embed=tv] .done-band,
+[data-embed=tv] .brief-strip { display: none; }
+
+/* v0.13.0 G6 (Task 18): the phone's Sessions group and the session rows in the Needs-you band. The group is one
+   more sticky-headed section of the one list; a row that waits on the owner wears the accent (honey) edge. */
+[data-mode=phone] .sessions-group .memory-line {
+  margin: 0; padding: 0 var(--sp-4) var(--sp-2); font-size: var(--fs-xs); color: var(--ink-3);
+}
+[data-mode=phone] .sessions-group .sub {
+  padding: var(--sp-2) 0 var(--sp-1); font-size: var(--fs-xs); color: var(--ink-3); list-style: none;
+}
+[data-mode=phone] .session-row {
+  display: grid; grid-template-columns: 8px minmax(0, 1fr); column-gap: 4px; align-items: start; width: 100%;
+  min-height: 48px; text-align: left; font: inherit; color: var(--ink); cursor: pointer;
+  background: transparent; border: 1px solid transparent; border-bottom-color: var(--line); border-radius: 0;
+  padding: 6px 12px 6px 0;
+}
+[data-mode=phone] .session-row .dot { grid-row: 1 / span 3; margin-top: .45em; background: var(--ink-3); }
+[data-mode=phone] .session-row .dot.waits, [data-mode=phone] .session-row .dot.asks { background: var(--accent); }
+/* v0.13.1 H7: one dot per state (day palette contrast >= 3:1 on --bg) */
+[data-mode=phone] .session-row .dot.working { background: var(--ok); }
+[data-mode=phone] .session-row .dot.idle { background: transparent; box-shadow: inset 0 0 0 2px var(--ink-3); }
+[data-mode=phone] .session-row .dot.parked, [data-mode=phone] .session-row .dot.waiting-host { background: var(--warn); }
+[data-mode=phone] .session-row .dot.closed { opacity: .4; }
+[data-mode=phone] .session-row .head { grid-column: 2; display: flex; align-items: baseline; gap: var(--sp-2); min-width: 0; }
+[data-mode=phone] .session-row .name { flex: 1 1 auto; min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
+[data-mode=phone] .session-row .age { flex: 0 0 auto; font-size: var(--fs-xs); color: var(--ink-3); }
+[data-mode=phone] .session-row .meta, [data-mode=phone] .session-row .last {
+  grid-column: 2; font-size: var(--fs-xs); color: var(--ink-3); overflow-wrap: anywhere;
+}
+/* v0.14.4: a session row is also a .row:not(.needs), whose meta rule (column 3, nowrap) outranked the two lines above:
+   a long folder path pushed the whole phone page sideways and put the row over the Brief tab */
+[data-mode=phone] .row.session-row:not(.needs) .meta { grid-column: 2; white-space: normal; }
+[data-mode=phone] .session-row .last { color: var(--ink-2); }
+[data-mode=phone] .session-row.waits { border-left: 3px solid var(--accent); padding-left: 9px; }
+[data-mode=phone] .session-row.pinned { border: 1px solid var(--accent); border-radius: var(--r-panel); padding-left: 9px; }
+/* a band tile has no dot column: its text spans the tile */
+[data-mode=phone] .session-row.needs .dot { display: none; }
+[data-mode=phone] .session-row.needs .head, [data-mode=phone] .session-row.needs .meta,
+[data-mode=phone] .session-row.needs .last, [data-mode=phone] .session-row.needs .q { grid-column: 1 / -1; }
+/* v0.13.1 H7: the Dragon strip above the band: one 48 px row */
+[data-mode=phone] .dragon-strip {
+  display: flex; align-items: center; gap: var(--sp-2); box-sizing: border-box; width: calc(100% - 2 * var(--sp-4));
+  min-height: 48px; margin: 0 var(--sp-4) var(--sp-2); padding: 0 var(--sp-3); font: inherit; color: var(--ink);
+  text-align: left; cursor: pointer; background: var(--surface); border: 1px solid var(--accent);
+  border-radius: var(--r-panel);
+}
+[data-mode=phone] .dragon-strip .mark { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--accent); }
+[data-mode=phone] .dragon-strip .name { flex: none; font-weight: 600; }
+[data-mode=phone] .dragon-strip .state, [data-mode=phone] .dragon-strip .age {
+  flex: none; font-size: var(--fs-xs); color: var(--ink-3);
+}
+[data-mode=phone] .dragon-strip .last {
+  flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-2);
+}
+/* final review I-3: the Dragon host has not polled within the lease window: a grey mark, the word in ink */
+[data-mode=phone] .dragon-strip.offline .mark { background: var(--ink-3); }
+[data-mode=phone] .dragon-strip.offline .state { color: var(--ink); font-weight: 600; }
+[data-mode=phone] .session-need .answers { display: flex; flex-wrap: wrap; gap: var(--sp-2); padding: 0 var(--sp-4) var(--sp-3); }
+[data-mode=phone] .session-need .chip.answer {
+  min-height: 48px; padding: 0 var(--sp-4); cursor: pointer; font: inherit;
+  color: var(--ink); background: var(--bg); border: 1px solid var(--opt-line); border-radius: var(--r-pill);
+}
+/* a session need with answers is one tile: the item and its answer chips inside the same edge */
+[data-mode=phone] .needs-band .session-need:has(> .answers) {
+  background: var(--surface); border: 2px solid var(--line-strong); border-radius: var(--r-panel);
+}
+[data-mode=phone] .needs-band .session-need:has(> .answers) > .session-row.needs { border: 0; background: transparent; }
+[data-mode=phone] .needs-band .session-row.needs { background: var(--surface); border-radius: var(--r-panel); padding: var(--sp-3) var(--sp-4); }
+[data-mode=phone] .sessions-foot { padding: var(--sp-2) var(--sp-4) var(--sp-4); }
+[data-mode=phone] .sessions-foot .new-session, [data-mode=phone] .more-btn {
+  min-height: 48px; padding: 0 var(--sp-4); font: inherit; color: var(--ink); cursor: pointer;
+  background: transparent; border: 1px solid var(--line-strong); border-radius: var(--r-pill);
+}
+/* v0.13.1 H7: New session is the primary action, full width on honey */
+[data-mode=phone] .sessions-foot .new-session {
+  width: 100%; background: var(--accent-fill); color: var(--accent-fill-ink); border: 0; font-weight: 700;
+}
+
+/* v0.13.0 G6/G14 (Task 19): the phone's session thread, the new-session sheet and the task's lane mode chip. The
+   owner's words sit right on a raised fill, the session's text left and plain; a tool call is one muted mono line;
+   the open card wears the honey (accent-fill) border; the streaming cursor is a honey block that blinks only when
+   motion is welcome. Colours are tokens only. */
+/* hook v3 H-R1 (Task 18): the "Run a command" sheet. The phone draws it in its bottom sheet (rules above); on the
+   desk the same layer is a centred panel. The exact text is mono, wraps, and is plain text. */
+[data-mode=desk]:not([data-embed]) .sheet-layer:not([hidden]) {
+  position: fixed; inset: 0; z-index: 7; display: flex; align-items: center; justify-content: center;
+  background: color-mix(in srgb, var(--ink) 45%, transparent);
+}
+[data-mode=desk]:not([data-embed]) .run-sheet {
+  box-sizing: border-box; width: min(640px, calc(100vw - 2 * var(--sp-4))); max-height: 90vh; overflow-y: auto;
+  display: flex; flex-direction: column; gap: var(--sp-3); padding: var(--sp-4) var(--sp-5);
+  background: var(--surface); color: var(--ink); border: 1px solid var(--line-strong); border-radius: var(--r-panel);
+  box-shadow: var(--shadow-panel);
+}
+.run-sheet h3 { margin: 0; }
+.run-sheet .run-form, .run-sheet .run-confirm { display: flex; flex-direction: column; gap: var(--sp-3); }
+.run-sheet .lab { margin: 0 0 var(--sp-1); font-size: var(--fs-xs); color: var(--ink-3); }
+.run-sheet .shell { margin: 0; font-weight: 700; }
+.run-sheet .result { margin: 0; font-size: var(--fs-sm); color: var(--ink-2); }
+.run-sheet .result.error { color: var(--danger); }
+.run-sheet .sync-line { margin: 0; font-size: var(--fs-xs); color: var(--ink-2); overflow-wrap: anywhere; }
+.run-sheet textarea.command-field, .run-sheet input.folder-field {
+  display: block; box-sizing: border-box; width: 100%; font: inherit; font-family: var(--font-mono); font-size: var(--fs-sm);
+  color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: var(--r-row); padding: var(--sp-2) var(--sp-3);
+}
+.run-sheet input.folder-field { margin-top: var(--sp-2); min-height: 44px; }
+.run-sheet pre.exact, .end-card.owner-command pre.exact {
+  margin: 0; padding: var(--sp-3); font-family: var(--font-mono); font-size: var(--fs-sm); white-space: pre-wrap;
+  overflow-wrap: anywhere; max-height: 40vh; overflow-y: auto; background: var(--surface-2); border-radius: var(--r-row);
+}
+.run-sheet .acts { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.run-sheet .acts > button { min-height: 44px; }
+[data-mode=phone] .sessions-foot .run-command {
+  width: 100%; margin-top: var(--sp-2); min-height: 48px; padding: 0 var(--sp-4); font: inherit; color: var(--ink);
+  cursor: pointer; background: transparent; border: 1px solid var(--line-strong); border-radius: var(--r-pill);
+}
+.thread-screen[hidden], .sheet-layer[hidden], .thread-screen [hidden], .session-sheet [hidden],
+.task-mode [hidden] { display: none !important; }   /* the phone rules below set display on these */
+.lane-mode { display: inline-flex; }
+.task-mode { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1); }
+.task-mode .lab { font-size: var(--fs-xs); color: var(--ink-3); }
+.task-mode .chip, .thread-screen .chip, .session-sheet .chip {
+  min-height: 40px; padding: 0 var(--sp-3); cursor: pointer; background: transparent; color: var(--ink);
+  border-color: var(--line-strong); font-size: var(--fs-sm);
+}
+.task-mode .chip.rec, .thread-screen .chip.rec, .session-sheet .chip.rec {
+  background: var(--accent-soft); color: var(--ink); border-color: var(--accent);
+}
+/* day selection (phone only): quiet edge on a plain chip; the recommended or chosen one carries a 2 px
+   hematite edge on light honey (night: 1 px honey on the old fill, as before) */
+[data-mode=phone] .task-mode .chip, [data-mode=phone] .thread-screen .chip, [data-mode=phone] .session-sheet .chip {
+  border-color: var(--opt-line);
+}
+[data-mode=phone] .task-mode .chip.rec, [data-mode=phone] .thread-screen .chip.rec, [data-mode=phone] .session-sheet .chip.rec {
+  background: var(--rec-fill); border-color: var(--accent); box-shadow: inset 0 0 0 var(--sel-edge) var(--accent);
+}
+.task-mode .note { font-size: var(--fs-xs); color: var(--danger); }
+[data-mode=phone] .thread-screen {
+  display: flex; flex-direction: column; gap: var(--sp-2); min-height: 100vh; min-height: 100dvh;   /* H7: dvh rides the keyboard */
+}
+/* v0.13.1 H7: one row: Back, the title (ellipsised), Stop while working, the bell toggle at the right end */
+[data-mode=phone] .thread-head {
+  position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: var(--sp-2); flex-wrap: nowrap;
+  padding: calc(var(--sp-2) + env(safe-area-inset-top)) var(--sp-3) var(--sp-2); background: var(--bg);
+  border-bottom: 1px solid var(--line);
+}
+[data-mode=phone] .thread-head .back { flex: 0 0 auto; padding: 0 var(--sp-2) 0 0; }
+[data-mode=phone] .thread-head .ring, [data-mode=phone] .thread-head .stop,
+[data-mode=phone] .thread-head .mode-btn {
+  min-height: 44px; font: inherit; color: var(--ink); cursor: pointer; background: transparent;
+  border: 1px solid var(--line-strong); border-radius: var(--r-pill); padding: 0 var(--sp-3);
+}
+[data-mode=phone] .thread-head .stop { flex: 0 0 auto; }
+[data-mode=phone] .thread-head .ring {
+  flex: 0 0 44px; width: 44px; padding: 0; display: inline-flex; align-items: center; justify-content: center;
+}
+[data-mode=phone] .thread-head .mode-btn { min-height: 44px; padding: 0 var(--sp-2); font-size: var(--fs-xs); }
+[data-mode=phone] .thread-head .ring[aria-pressed=true] { background: var(--rec-fill); border-color: var(--accent); }
+[data-mode=phone] .thread-head .mode-btn:disabled { color: var(--ink-3); border-color: var(--line); cursor: default; }
+[data-mode=phone] .thread-head .title { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; }
+[data-mode=phone] .thread-name {
+  margin: 0; font-size: var(--fs-lg); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+[data-mode=phone] .thread-screen .empty-hint { margin: var(--sp-3); color: var(--ink-2); font-size: var(--fs-sm); }
+[data-mode=phone] .thread-log .pending { font-style: italic; }
+[data-mode=phone] .thread-head .sub { display: flex; align-items: center; gap: var(--sp-2); font-size: var(--fs-xs); color: var(--ink-3); }
+[data-mode=phone] .mode-menu { display: flex; gap: var(--sp-2); flex-wrap: wrap; padding: 0 var(--sp-3); }
+[data-mode=phone] .thread-log {
+  list-style: none; margin: 0; padding: var(--sp-2) var(--sp-3); display: flex; flex-direction: column; gap: var(--sp-2);
+}
+[data-mode=phone] .thread-log .msg { max-width: 95%; overflow-wrap: anywhere; white-space: pre-wrap; line-height: 1.45; }
+[data-mode=phone] .thread-log .msg.me {
+  align-self: flex-end; max-width: 85%; background: var(--surface-2); color: var(--ink);
+  border-radius: 16px 16px 4px 16px; padding: var(--sp-2) var(--sp-3);
+}
+[data-mode=phone] .thread-log .msg.dr { align-self: flex-start; color: var(--ink); }
+[data-mode=phone] .thread-log .cursor {
+  display: inline-block; width: .5em; height: 1em; margin-left: .1em; vertical-align: -.15em; background: var(--accent-fill);
+}
+[data-mode=phone] .thread-log .tool {
+  font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--ink-3); overflow-wrap: anywhere;
+}
+[data-mode=phone] .thread-log .note { font-size: var(--fs-xs); color: var(--ink-3); }
+[data-mode=phone] .thread-card, [data-mode=phone] .end-card, [data-mode=phone] .done-row {
+  margin: 0 var(--sp-3); padding: var(--sp-3); border-radius: var(--r-row); background: var(--surface);
+  display: flex; flex-direction: column; gap: var(--sp-2);
+}
+[data-mode=phone] .thread-card, [data-mode=phone] .end-card { border: 1px solid var(--accent-fill); }
+[data-mode=phone] .done-row { border-left: 3px solid var(--ok); }
+[data-mode=phone] .thread-card .k, [data-mode=phone] .end-card .k {
+  font-size: var(--fs-xs); letter-spacing: .06em; text-transform: uppercase; color: var(--accent);
+}
+[data-mode=phone] .thread-card code, [data-mode=phone] .end-card code, [data-mode=phone] .session-confirm .payload {
+  display: block; font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--ink-2); background: var(--surface-2);
+  border-radius: 8px; padding: var(--sp-2); white-space: pre-wrap; overflow-wrap: anywhere;
+}
+[data-mode=phone] .thread-card .why, [data-mode=phone] .done-row .note { font-size: var(--fs-xs); color: var(--ink-2); margin: 0; }
+[data-mode=phone] .thread-card .q, [data-mode=phone] .end-card .title { margin: 0; }
+[data-mode=phone] .thread-screen .chips, [data-mode=phone] .thread-screen .acts,
+[data-mode=phone] .session-sheet .chips, [data-mode=phone] .session-sheet .acts { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+[data-mode=phone] .thread-screen .acts > button, [data-mode=phone] .session-sheet .acts > button { flex: 1 1 0; min-height: 48px; }
+[data-mode=phone] .thread-screen .chip, [data-mode=phone] .session-sheet .chip { min-height: 48px; }
+[data-mode=phone] .thread-screen .chip[aria-pressed=true] {
+  background: var(--rec-fill); border-color: var(--accent); box-shadow: inset 0 0 0 var(--sel-edge) var(--accent);
+}
+[data-mode=phone] .end-lines, [data-mode=phone] .end-files { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-2); }
+[data-mode=phone] .end-line { display: flex; align-items: center; gap: var(--sp-2); justify-content: space-between; }
+[data-mode=phone] .end-line .text, [data-mode=phone] .end-line .path { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+[data-mode=phone] .end-file .diff {
+  margin: var(--sp-1) 0; max-height: 14rem; overflow: auto; font-family: var(--font-mono); font-size: var(--fs-xs);
+  color: var(--ink-2); background: var(--surface-2); border-radius: 8px; padding: var(--sp-2); white-space: pre;
+}
+[data-mode=phone] .end-card .lab, [data-mode=phone] .session-sheet .lab {
+  margin: 0 0 var(--sp-1); font-size: var(--fs-xs); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3);
+}
+[data-mode=phone] .end-card.owner-command .lab { text-transform: none; letter-spacing: 0; font-family: var(--font-mono); }
+[data-mode=phone] .thread-end { display: flex; flex-direction: column; gap: var(--sp-2); }   /* stacked end cards never touch */
+[data-mode=phone] .thread-screen .result { margin: 0 var(--sp-3); }
+[data-mode=phone] .thread-compose, [data-mode=phone] .thread-screen .reopen {
+  position: sticky; bottom: 0; margin-top: auto; display: flex; align-items: flex-end; gap: var(--sp-2);
+  padding: var(--sp-2) var(--sp-3) var(--sp-3); background: var(--bg); border-top: 1px solid var(--line);
+}
+[data-mode=phone] .thread-screen .reopen { justify-content: center; min-height: 48px; border-radius: 0; }
+[data-mode=phone] .thread-compose .field {
+  flex: 1 1 auto; min-width: 0; min-height: 48px; box-sizing: border-box; font: inherit; color: var(--ink);
+  background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--r-row); padding: var(--sp-2) var(--sp-3);
+  resize: none; max-height: calc(8 * 1.4em + 2 * var(--sp-2)); line-height: 1.4;   /* H7: grows to eight lines */
+}
+[data-mode=phone] .thread-compose .field::placeholder { color: var(--ink-3); }
+[data-mode=phone] .thread-compose .mic, [data-mode=phone] .thread-compose .send {
+  flex: 0 0 auto; min-height: 48px; font: inherit; cursor: pointer; border-radius: var(--r-pill); padding: 0 var(--sp-3);
+}
+[data-mode=phone] .thread-compose .mic { color: var(--ink); background: transparent; border: 1px solid var(--line-strong); }
+[data-mode=phone] .thread-compose .mic[aria-pressed=true] { background: var(--rec-fill); border-color: var(--accent); }
+[data-mode=phone] .session-confirm {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; display: flex; flex-direction: column; gap: var(--sp-2);
+  padding: var(--sp-4) var(--sp-4) calc(var(--sp-5) + env(safe-area-inset-bottom)); background: var(--surface); color: var(--ink);
+  border-top: 3px solid var(--accent-fill); border-radius: var(--r-panel) var(--r-panel) 0 0;
+}
+[data-mode=phone] .session-confirm h3 { margin: 0; font-size: var(--fs-md); }
+[data-mode=phone] .session-confirm .digest { margin: 0; font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--ink-3); }
+[data-mode=phone] .sheet-layer {
+  position: fixed; inset: 0; z-index: 4; display: flex; flex-direction: column; justify-content: flex-end;
+  background: color-mix(in srgb, var(--ink) 45%, transparent);   /* H7: a tinted scrim; a tap on it cancels */
+}
+[data-mode=phone] .session-sheet {
+  max-height: 100vh; max-height: 100dvh; overflow-y: auto; display: flex; flex-direction: column; gap: var(--sp-3);
+  padding: var(--sp-4) var(--sp-4) var(--sp-5); background: var(--surface); color: var(--ink);
+  border-top: 1px solid var(--line); border-radius: var(--r-panel) var(--r-panel) 0 0;
+}
+[data-mode=phone] .session-sheet h3 { margin: 0; font-size: var(--fs-lg); }
+[data-mode=phone] .session-sheet .where-opt {
+  display: flex; width: 100%; justify-content: space-between; align-items: center; gap: var(--sp-2); min-height: 48px;
+  margin-bottom: var(--sp-1); font: inherit; color: var(--ink); text-align: left; cursor: pointer; background: transparent;
+  border: 1px solid var(--opt-line); border-radius: var(--r-row); padding: 0 var(--sp-3);
+}
+[data-mode=phone] .session-sheet .where-opt[aria-pressed=true] {
+  background: var(--rec-fill); border-color: var(--accent); box-shadow: inset 0 0 0 var(--sel-edge) var(--accent);
+}
+[data-mode=phone] .session-sheet .where-opt .m { font-size: var(--fs-xs); color: var(--ink-2); }
+[data-mode=phone] .session-sheet .where-opt.down .m { color: var(--warn); }
+[data-mode=phone] .session-sheet .result { margin: 0; font-size: var(--fs-sm); color: var(--ink-2); }
+[data-mode=phone] .session-sheet .result.error { color: var(--danger); }
+/* H7: Start and Cancel stay at the bottom of the sheet while it scrolls */
+[data-mode=phone] .session-sheet .acts {
+  position: sticky; bottom: calc(-1 * var(--sp-5)); margin: 0 calc(-1 * var(--sp-4));
+  padding: var(--sp-3) var(--sp-4) calc(var(--sp-3) + env(safe-area-inset-bottom));   /* clear of the gesture bar */
+  background: var(--surface); border-top: 1px solid var(--line);
+}
+[data-mode=phone] .session-sheet input {
+  display: block; box-sizing: border-box; width: 100%; min-height: 48px; margin-top: var(--sp-2); font: inherit;
+  color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: var(--r-row); padding: 0 var(--sp-3);
+}
+[data-mode=phone] .session-sheet .live-warn { margin: 0; font-size: var(--fs-sm); color: var(--warn); }
+[data-mode=phone] .session-sheet .sync-line { margin: 0; font-size: var(--fs-xs); color: var(--ink-2); }
+@media (prefers-reduced-motion: no-preference) {
+  [data-mode=phone] .thread-log .cursor { animation: thread-blink 1s steps(2) infinite; }
+  @keyframes thread-blink { to { opacity: 0; } }
+}
+
+/* v0.13.2 hook v3: a gate card's command and cwd, closed under Details (session thread and the desk's lane box) */
+.gate-details { margin: 0 0 var(--sp-2); }
+.gate-details > summary { cursor: pointer; font-size: var(--fs-xs); color: var(--ink-2); min-height: 32px; }
+.gate-details code {
+  display: block; font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--ink-2); background: var(--surface-2);
+  border-radius: 8px; padding: var(--sp-2); margin-top: var(--sp-2); white-space: pre-wrap; overflow-wrap: anywhere;
+}
+.gate-title { font-weight: 700; overflow-wrap: anywhere; }
+
+/* ---- v0.14.0: the live-session strip (live.js; read-only, the desk and the phone, never the TV embed) ---- */
+.live-strip {
+  margin: 0 0 var(--sp-4); padding: var(--sp-2) var(--sp-3);
+  background: var(--surface); border-radius: var(--r-panel);
+}
+.live-strip[hidden], [data-embed] .live-strip { display: none !important; }
+[data-mode=phone] .live-strip { margin: var(--sp-2) var(--sp-4) var(--sp-3); }
+.live-h { margin: 0 0 var(--sp-1); font-size: var(--fs-sm); color: var(--ink-2); }
+.live-h .n { color: var(--ink-3); font-weight: 400; }
+.live-rows { list-style: none; margin: 0; padding: 0; }
+.live-row {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto auto; column-gap: var(--sp-2);
+  align-items: center; min-height: 48px; border-top: 1px solid var(--line);
+}
+.live-row:first-child { border-top: 0; }
+.live-main { display: flex; flex-direction: column; min-width: 0; }
+.live-project, .live-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.live-project { color: var(--ink); font-weight: 700; }
+.live-title { color: var(--ink-3); font-size: var(--fs-xs); }
+.live-status { font-size: var(--fs-sm); color: var(--ink-2); white-space: nowrap; }
+.live-row.needs .live-status { color: var(--accent); font-weight: 700; }
+.live-row.idle .live-status { color: var(--ink-3); }
+.live-age { font-size: var(--fs-xs); color: var(--ink-3); white-space: nowrap; }
+.live-open {
+  display: inline-flex; align-items: center; min-height: 48px; padding: 0 var(--sp-2);
+  color: var(--accent); font-weight: 700;
+}
+
+/* ---- v0.18.0: the planner (planner.js; the desk and the phone, never the TV embed): the live strip's quiet surface ---- */
+.planner {
+  margin: 0 0 var(--sp-4); padding: var(--sp-2) var(--sp-3);
+  background: var(--surface); border-radius: var(--r-panel);
+}
+.planner[hidden], [data-embed] .planner, .status-filter[hidden], [data-embed] .status-filter { display: none !important; }
+[data-mode=phone] .planner { margin: var(--sp-2) var(--sp-4) var(--sp-3); }
+.planner-h { cursor: pointer; min-height: 32px; font-size: var(--fs-sm); color: var(--ink-2); }
+[data-mode=phone] .planner-h { display: flex; align-items: center; min-height: 48px; }
+.planner-rows { list-style: none; margin: 0; padding: 0; }
+.planner-row {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; column-gap: var(--sp-2);
+  align-items: center; min-height: 48px; border-top: 1px solid var(--line);
+}
+.planner-row:first-child { border-top: 0; }
+.planner-main { display: flex; flex-direction: column; min-width: 0; }
+.planner-name, .planner-reason { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.planner-name { color: var(--ink); font-weight: 700; }
+.planner-reason { color: var(--ink-3); font-size: var(--fs-xs); }
+.planner-row.waiting .planner-status { color: var(--accent); border-color: var(--accent); }
+.planner-row.paused .planner-name, .planner-row.paused .planner-status { color: var(--ink-3); }
+.planner-asof { font-size: var(--fs-xs); color: var(--ink-3); white-space: nowrap; }
+.planner-error { margin: 0 0 var(--sp-1); font-size: var(--fs-xs); color: var(--warn); }
+[data-mode=phone] .planner-row { grid-template-columns: minmax(0, 1fr) auto auto; row-gap: 2px; padding: var(--sp-1) 0; }
+[data-mode=phone] .planner-asof { grid-column: 1; grid-row: 2; }
+[data-mode=phone] .planner-pause { grid-column: 3; grid-row: 1 / span 2; min-height: 48px; }
+/* the status pills sit on the project pills' line, so the phone's sticky header stays 104 px (the group headings
+   stick below it) */
+.top > .filter.status-filter {
+  flex: 0 0 auto; min-width: 0; padding-right: 0; -webkit-mask-image: none; mask-image: none;
+}
+[data-mode=phone] .top:has(> .status-filter:not([hidden])) > .filter:not(.status-filter) { flex: 1 1 0; }
+[data-mode=phone] .top > .filter.status-filter { padding: 0 var(--sp-4) 0 0; }
+
+/* ---- v0.14.4: the page's own connection line (desk.js renderConn): fixed over the page, never moves the layout ---- */
+.conn-line {
+  position: fixed; z-index: 40; left: 50%; transform: translateX(-50%);
+  top: calc(8px + env(safe-area-inset-top, 0px));
+  box-sizing: border-box; max-width: calc(100vw - 32px); width: max-content;
+  display: flex; align-items: center; gap: var(--sp-3, 12px);
+  margin: 0; padding: 8px 8px 8px 16px; min-height: 44px;
+  color: var(--ink); background: var(--surface); border: 1px solid var(--line-strong); border-radius: 16px;
+  font-size: 15px; line-height: 1.3; box-shadow: 0 2px 8px var(--shadow);
+}
+.conn-line[hidden] { display: none; }
+/* review 0.14.4: under the card, brief and thread screens' own top bar (Back stays tappable) */
+[data-screen=card] .conn-line, [data-screen=brief] .conn-line, [data-screen=thread] .conn-line {
+  top: calc(72px + env(safe-area-inset-top, 0px));
+}
+.conn-line.failed { border-width: 2px; }
+.conn-text { min-width: 0; overflow-wrap: anywhere; }
+.conn-retry {
+  flex: none; min-height: 44px; min-width: 64px; padding: 0 14px; font: inherit; font-weight: 700;
+  color: var(--accent-fill-ink); background: var(--accent-fill); border: 1px solid var(--line-strong); border-radius: 12px;
+}
+.conn-retry[hidden] { display: none; }
+/* v0.14.6: "New version · Reload" (a newer build on the box): a band in the page's flow between the header and the
+   lists, so it never covers the pill, the glance bar or a row (a fixed toast did). */
+.update-bar {
+  box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3, 12px);
+  margin: 8px 16px; padding: 8px 8px 8px 16px; min-height: 44px;
+  color: var(--ink); background: var(--surface); border: 2px solid var(--accent-fill, #f3bb55); border-radius: 16px;
+}
+.update-bar[hidden] { display: none; }
+.update-text { min-width: 0; overflow-wrap: anywhere; }
+.update-reload {
+  flex: none; min-height: 44px; min-width: 72px; padding: 0 14px; font: inherit; font-weight: 700;
+  color: var(--accent-fill-ink); background: var(--accent-fill); border: 1px solid var(--line-strong); border-radius: 12px;
+}
+.update-reload:disabled { opacity: .6; }
+
+/* ==== v0.14.5 (phone): liveness pill, glance bar, tappable rows, inline actions, notices fold ========== */
+[data-mode=phone] body { overscroll-behavior-y: contain; }   /* the page's own pull to refresh, never a full reload */
+[data-mode=phone] .top-bar .phone-status { display: none; }  /* the cut line: its words wrap in the glance panel and the foot */
+.live-pill, .glance, .glance-panel, .foot-status, .ptr { display: none; }
+[data-mode=phone] .live-pill {
+  display: inline-flex; align-items: center; gap: 8px; flex: 0 1 auto; min-width: 0; margin-left: auto;
+  min-height: 40px; padding: 0 12px 0 10px; font: inherit; font-size: var(--fs-xs); color: var(--ink-2);
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-pill); cursor: pointer; position: relative;
+}
+[data-mode=phone] .live-pill::after { content: ""; position: absolute; inset: -8px 0; }   /* a 56 px tall hit area */
+[data-mode=phone] .live-pill[hidden] { display: none; }
+[data-mode=phone] .live-pill:active { background: var(--surface-2); }
+[data-mode=phone] .lp-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
+[data-mode=phone] .lp-dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--ok); }
+[data-mode=phone] .live-pill[data-state=live] .lp-text::first-letter { font-weight: 700; }
+[data-mode=phone] .live-pill[data-state=live] { color: var(--ink); }
+[data-mode=phone] .live-pill[data-state=reconnecting], [data-mode=phone] .live-pill[data-state=loading],
+[data-mode=phone] .live-pill[data-state=refreshing] { border-color: var(--warn); background: var(--warn-soft); color: var(--ink); }
+[data-mode=phone] .live-pill[data-state=reconnecting] .lp-dot, [data-mode=phone] .live-pill[data-state=loading] .lp-dot,
+[data-mode=phone] .live-pill[data-state=refreshing] .lp-dot { background: var(--warn); }
+[data-mode=phone] .live-pill[data-state=offline] {
+  border: 2px solid var(--danger); background: var(--danger-soft); color: var(--ink); font-weight: 700;
+}
+[data-mode=phone] .live-pill[data-state=offline] .lp-dot { background: transparent; box-shadow: inset 0 0 0 2px var(--danger); }
+@media (prefers-reduced-motion: no-preference) {
+  [data-mode=phone] .live-pill[data-state=reconnecting] .lp-dot, [data-mode=phone] .live-pill[data-state=refreshing] .lp-dot { animation: lp-pulse 1s ease-in-out infinite; }
+  @keyframes lp-pulse { 50% { opacity: .25; } }
+}
+/* a list that is not live looks it: washed, with every age muted (the pill says why) */
+[data-mode=phone][data-link=offline] .phone-list, [data-mode=phone][data-link=offline] .glance-panel,
+[data-mode=phone][data-link=reconnecting] .phone-list { opacity: .55; }
+[data-mode=phone][data-link=offline] .phone-list .row-act { pointer-events: none; }
+
+[data-mode=phone] .ptr {
+  display: block; margin: 0; padding: 10px 16px; text-align: center; font-size: var(--fs-sm); color: var(--ink-2);
+}
+[data-mode=phone] .ptr[hidden] { display: none; }
+[data-mode=phone] .ptr[data-ready=true] { color: var(--ink); font-weight: 700; }
+
+/* the glance bar: one line, two real buttons */
+[data-mode=phone] .glance { display: flex; gap: 8px; padding: 4px var(--sp-4) 6px; }
+[data-mode=phone] .glance[hidden] { display: none; }
+[data-mode=phone] .gl-btn {
+  display: inline-flex; align-items: center; gap: 6px; min-width: 0; min-height: 44px; padding: 0 12px;
+  font: inherit; font-size: var(--fs-sm); color: var(--ink); background: var(--surface); cursor: pointer;
+  border: 1px solid var(--opt-line); border-radius: var(--r-pill); white-space: nowrap;
+}
+[data-mode=phone] .gl-btn:active { background: var(--surface-2); }
+[data-mode=phone] .gl-sessions { flex: 1 1 auto; }
+[data-mode=phone] .gl-dragon { flex: 0 1 auto; }
+[data-mode=phone] .gl-name { font-weight: 700; }
+[data-mode=phone] .gl-n { color: var(--ink-3); }
+[data-mode=phone] .gl-wait { color: var(--accent); font-weight: 700; overflow: hidden; text-overflow: ellipsis; }
+[data-mode=phone] .gl-sessions.waits { border: 2px solid var(--accent); background: var(--rec-fill); }
+[data-mode=phone] .gl-stale { color: var(--warn); font-size: var(--fs-xs); }
+[data-mode=phone] .gl-caret { margin-left: auto; color: var(--ink-2); }
+[data-mode=phone] .gl-chev { color: var(--accent); font-size: 1.25em; line-height: 1; }
+[data-mode=phone] .gl-state { color: var(--ink-2); font-size: var(--fs-xs); overflow: hidden; text-overflow: ellipsis; }
+[data-mode=phone] .gl-dragon .mark { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--accent); }
+[data-mode=phone] .gl-dragon.offline .mark { background: transparent; box-shadow: inset 0 0 0 2px var(--ink-3); }
+[data-mode=phone] .gl-dragon.offline .gl-state { color: var(--ink); font-weight: 700; }
+[data-mode=phone] .glance-panel {
+  display: block; margin: 0 var(--sp-4) var(--sp-2); padding: 4px var(--sp-3) var(--sp-2);
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-panel);
+}
+[data-mode=phone] .glance-panel[hidden] { display: none; }
+[data-mode=phone] .glance-panel .live-strip { margin: 0; padding: 0; background: none; }
+[data-mode=phone] .glance-panel .live-h { display: none; }
+[data-mode=phone] .glance-line { margin: 6px 0 0; font-size: var(--fs-xs); color: var(--ink-2); overflow-wrap: anywhere; }
+[data-mode=phone] .live-foot { margin: 6px 0 0; font-size: var(--fs-xs); color: var(--ink-3); }
+[data-mode=phone] .live-foot[hidden] { display: none; }
+[data-mode=phone] .glance-all {
+  display: inline-flex; align-items: center; min-height: 44px; margin-top: 4px; padding: 0 12px; font: inherit; font-size: var(--fs-sm);
+  font-weight: 700; color: var(--ink); background: none; border: 1px solid var(--opt-line); border-radius: var(--r-pill);
+}
+[data-mode=phone] .glance-all::after { content: "›"; margin-left: 8px; color: var(--accent); font-size: 1.25em; line-height: 1; }
+/* a live row with a link is one target: the link's box is the row */
+[data-mode=phone] .live-row { position: relative; }
+[data-mode=phone] .live-row .live-open { position: static; min-height: 0; padding: 0 0 0 4px; font-size: 1.4em; line-height: 1; }
+[data-mode=phone] .live-row .live-open::after { content: ""; position: absolute; inset: 0; }
+[data-mode=phone] .live-row.link:active { background: var(--surface-2); }
+[data-mode=phone] .live-row.nolink .live-project { font-weight: 400; color: var(--ink-2); }
+[data-mode=phone] .live-row.nolink::after { content: ""; width: 14px; }
+
+/* every row says it opens: a chevron after the age (tiles) or the meta (quiet lines, session rows) */
+[data-mode=phone] .row.needs .age::after, [data-mode=phone] .row:not(.needs):not(.session-row) .meta::after,
+[data-mode=phone] .session-row .age::after {
+  content: "›"; display: inline-block; margin-left: 8px; font-size: 20px; line-height: 12px; vertical-align: -1px; color: var(--accent);
+}
+[data-mode=phone] .row.needs:active { background: var(--sel-fill); }
+/* the one-tap action: the approved "recommended" look (hematite edge, light honey), 44 px, a real button */
+[data-mode=phone] li.has-act { position: relative; }
+[data-mode=phone] .row.needs .chip.ghost, [data-mode=phone] .row-act {
+  box-sizing: border-box; min-height: 44px; min-width: 72px; max-width: 46vw; padding: 0 16px; display: inline-flex; align-items: center;
+  justify-content: center; font: 700 var(--fs-sm)/1.1 var(--font-sans); border: 2px solid var(--accent); border-radius: var(--r-pill);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin: 6px 0 0;
+}
+[data-mode=phone] .row.needs .chip.ghost { visibility: hidden; grid-column: 2 / -1; justify-self: end; }
+[data-mode=phone] .row-act {
+  position: absolute; z-index: 2; right: 14px; bottom: 14px; margin: 0; cursor: pointer;
+  color: var(--ink); background: var(--rec-fill);
+}
+[data-mode=phone] .row-act:active { background: var(--accent-fill); }
+[data-mode=phone] .row.needs .chip.words {
+  grid-column: 2 / -1; justify-self: end; border: 0; padding: 0; font-weight: 400; color: var(--ink-3);
+}
+[data-mode=phone] .row.needs.card-only .lock { grid-column: 2; }
+[data-mode=phone] .band-empty { margin: 0; padding: 4px var(--sp-4) 10px; font-size: var(--fs-sm); color: var(--ink-3); }
+
+/* notices: one folded line under the decisions */
+[data-mode=phone] .notices { margin: 4px var(--sp-4) var(--sp-3); border: 1px solid var(--line); border-radius: var(--r-panel); background: var(--surface); }
+[data-mode=phone] .notices-head { display: flex; align-items: center; gap: 8px; padding: 4px 8px 4px 0; }
+[data-mode=phone] .notices-toggle {
+  flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 0 0 14px;
+  font: inherit; font-size: var(--fs-sm); color: var(--ink); text-align: left; background: none; border: 0; cursor: pointer;
+}
+[data-mode=phone] .nt-name { font-weight: 700; }
+[data-mode=phone] .nt-n { color: var(--ink-3); }
+[data-mode=phone] .nt-peek { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-2); font-size: var(--fs-xs); }
+[data-mode=phone] .nt-caret { color: var(--ink-2); }
+[data-mode=phone] .notices-all {
+  flex: none; min-height: 40px; padding: 0 14px; font: 700 var(--fs-sm)/1 var(--font-sans); color: var(--ink);
+  background: var(--bg); border: 1px solid var(--opt-line); border-radius: var(--r-pill); cursor: pointer;
+}
+[data-mode=phone] .notices-rows { display: flex; flex-direction: column; gap: 0; margin: 0; padding: 0 8px 8px; list-style: none; }
+[data-mode=phone] .notices-rows .row.needs {
+  min-height: 56px; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: transparent; padding: 10px 6px;
+}
+[data-mode=phone] .notices-rows .row.needs .q { font-size: var(--fs-md); font-weight: 400; }
+[data-mode=phone] .notices-rows .row-act { right: 6px; bottom: 8px; min-height: 40px; background: var(--bg); border: 1px solid var(--opt-line); font-weight: 400; }
+[data-mode=phone] .notices-rows .chip.ghost { min-height: 40px; margin-top: 2px; }
+[data-mode=phone] .foot-status { display: block; flex-basis: 100%; margin: 0; font-size: var(--fs-xs); color: var(--ink-3); overflow-wrap: anywhere; }
+[data-mode=phone] .foot-status[hidden] { display: none; }
+
+[data-mode=phone] .row.needs .chip.ghost, [data-mode=phone] .row-act { min-height: 40px; }
+[data-mode=phone] .row.needs .chip.ghost { margin-top: 4px; }
+[data-mode=phone] .row-act::after { content: ""; position: absolute; inset: -6px -8px; }   /* a 52 px tall hit area */
+[data-mode=phone] .live-row .live-open { text-decoration: none; }
+/* a notice is one compact line pair: the title and "Seen" side by side, project · kind and the age beneath */
+[data-mode=phone] .notices-rows .row.needs { grid-template-columns: minmax(0, 1fr) auto; }
+[data-mode=phone] .notices-rows .row.needs .q { grid-column: 1; grid-row: 1; }
+[data-mode=phone] .notices-rows .row.needs .meta { grid-column: 1; grid-row: 2; margin: 2px 0 0; }
+[data-mode=phone] .notices-rows .row.needs .age { grid-column: 1; grid-row: 2; justify-self: end; margin: 2px 0 0; }
+[data-mode=phone] .notices-rows .row.needs .chip.ghost { grid-column: 2; grid-row: 1 / span 2; align-self: center; margin: 0 0 0 12px; }
+[data-mode=phone] .notices-rows .row-act { top: 50%; bottom: auto; transform: translateY(-50%); }
+
+/* -- v0.16.0: a card's images above the question, and the full-screen zoom -------------------------------------------
+   One paper tile per image in every theme (a photo crop is a photo of paper, a drawing is dark ink): a draft beside its
+   source crop reads the same by day and by night. Two side by side on the phone; up to four in a row on the desk. */
+.card-images { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-3); margin: var(--sp-2) 0 var(--sp-3); }
+.card-images[hidden] { display: none; }
+.card-images.n1 { grid-template-columns: minmax(0, 1fr); max-width: 420px; }
+[data-mode=desk]:not([data-embed]) .card-images.n3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+[data-mode=desk]:not([data-embed]) .card-images.n4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.card-image { margin: 0; display: flex; flex-direction: column; gap: var(--sp-1); min-width: 0; }
+.card-image .img-btn {
+  display: flex; align-items: center; justify-content: center; width: 100%; height: 168px; padding: var(--sp-2);
+  background: #f6f0e2; border: 1px solid var(--line); border-radius: var(--r-field); cursor: zoom-in;
+}
+[data-mode=desk]:not([data-embed]) .card-image .img-btn { height: 200px; }
+.card-image .img-btn:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.card-image img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.card-image figcaption { font-size: var(--fs-sm); line-height: var(--lh-tight); color: var(--ink-2); overflow-wrap: anywhere; }
+.card-image .img-label { font-weight: 700; color: var(--ink); }
+
+.zoom-layer {
+  position: fixed; inset: 0; z-index: 20; display: flex; flex-direction: column; align-items: stretch;
+  background: #0e0b09; color: #f6ead9;
+  padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px);
+}
+.zoom-layer[hidden] { display: none; }
+.zoom-stage {
+  flex: 1 1 auto; min-height: 0; display: flex; align-items: center; justify-content: center; overflow: hidden;
+  touch-action: none; padding: var(--sp-4);
+}
+.zoom-stage img {
+  width: 100%; height: 100%; object-fit: contain; background: #f6f0e2;
+  padding: var(--sp-3); border-radius: 8px; transform-origin: center center; user-select: none; -webkit-user-drag: none;
+  cursor: zoom-in;
+}
+.zoom-layer.zoomed .zoom-stage img { cursor: grab; }
+.zoom-cap { margin: 0; padding: var(--sp-2) var(--sp-4) var(--sp-4); font-size: var(--fs-md); text-align: center; overflow-wrap: anywhere; }
+.zoom-close {
+  position: absolute; top: calc(env(safe-area-inset-top, 0px) + 8px); right: 8px; width: 48px; height: 48px;
+  font-size: 28px; line-height: 1; color: #f6ead9; background: #1e1a17; border: 1px solid rgba(246, 234, 217, 0.6); z-index: 1;
+  border-radius: var(--r-pill); cursor: pointer;
+}
+.zoom-close:focus-visible { outline: 3px solid #f3bb55; outline-offset: 2px; }
+body.zooming { overflow: hidden; }

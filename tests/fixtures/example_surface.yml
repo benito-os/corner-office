@@ -1,0 +1,18 @@
+store: x
+capability_words: [browser, owner-browser, plotter, desktop, webhost]   # default [browser, desktop]
+needs_rules:                       # word -> regexes, case-insensitive; default {} (no parsed needs)
+  browser: ['\beditor\b', 'editor\.example\.com', '\bphoto editor']
+  plotter: ['\bplotter\b', '\bdrawing (export|import)']
+  owner-browser: ['\bsign[- ]in\b', '\blog in\b', '\bhosting console\b']
+  desktop: ['\bscreenshot the app\b', '\brecord a gif\b']
+card_classes:                      # ordered, first match wins, replaces the default table; default below
+  - {class: listing, words: [listing, submit, publish, print shop, launch, storefront]}
+  - {class: pricing, words: [price, pricing]}
+  - {class: money, words: [refund, payment, "pay ", invoice, card reader]}
+  - {class: customer, words: [customer]}
+  - {class: legal, words: [legal, contract, signature, "sign "]}
+  - {class: identity, words: [identity, credential, password]}
+  - {class: config, words: [config, house rules]}
+queue_places: [decision-queue.md, ops/decision-queue.md]                          # default = today's
+pickup_names: [docs/status.md, STATUS.md, docs/STATUS.md, NEXT.md, docs/NEXT.md]  # default = today's
+skip_names: [Archive, node_modules, .git, _wt]                                    # default = today's

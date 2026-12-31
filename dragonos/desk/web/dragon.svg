@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400">
+  <!-- Hearth dragon (v0.11.0, spec G1): head in profile facing right toward the card, one closed head
+       silhouette, two closed crescent horns swept back along the skull, an ear, two mane strokes off the nape,
+       the neck as two lines (throat and nape) coiling around the ember, a whisker trailing back and down, a fang.
+       Strokes only, one weight in screen pixels, no fills. The same paths are the hidden sprite #dragon in
+       index.html (a test pins them). The eye and the ember are not here: the page draws them as circles
+       (class "eye" cx=214 cy=150 r=7; class "ember" cx=134 cy=300 r=10, inside the nape's curl), honey while
+       lit; at rest the eye is the mark colour and the ember is not drawn. -->
+  <style>path { vector-effect: non-scaling-stroke; }</style>
+  <g fill="none" stroke="#a8875f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <!-- head: skull, brow, bridge, nose knob, upper lip, mouth corner, lower jaw, chin, throat, cheek -->
+    <path d="M154 158 C158 120 192 102 224 112 C248 120 272 126 294 122 C312 118 330 120 338 132 C344 142 340 156 326 162 C334 174 326 188 308 192 C284 198 258 196 238 196 C230 196 224 198 220 202 C216 206 218 210 224 210 C248 213 272 218 290 222 C304 226 304 238 292 240 C270 246 248 248 230 250 C215 253 205 262 198 274 C190 258 172 238 162 212 C154 192 152 174 154 158 Z"/>
+    <!-- nostril, brow ridge -->
+    <path d="M316 140 C322 135 330 140 327 148 C323 153 316 149 316 144"/>
+    <path d="M190 146 C204 132 226 134 238 148"/>
+    <!-- horns: closed crescents, both ends on the skull outline, swept back -->
+    <path d="M178 117 C172 90 142 72 104 80 C132 88 154 106 165 129 Z"/>
+    <path d="M200 110 C190 72 166 52 148 52 C178 70 190 96 187 113 Z"/>
+    <!-- ear, on the skull's rear -->
+    <path d="M156 150 C142 140 128 138 114 146 C128 154 144 156 156 150 Z"/>
+    <!-- mane, two strokes off the nape -->
+    <path d="M144 194 C118 180 96 182 74 198"/>
+    <path d="M141 228 C118 224 100 234 90 252"/>
+    <!-- neck: the throat line (outer spiral) and the nape line from the skull's rear (inner curl) -->
+    <path d="M198 274 C214 300 208 338 176 354 C132 380 84 356 84 318 C84 290 108 272 134 278"/>
+    <path d="M154 158 C140 196 136 238 150 266 C160 290 154 322 132 326 C116 328 106 316 112 304"/>
+    <!-- whisker from the upper lip, trailing back and down; fang -->
+    <path d="M322 170 C352 182 360 216 340 246 C322 272 290 288 262 292"/>
+    <path d="M300 195 L294 212 L288 196"/>
+  </g>
+</svg>

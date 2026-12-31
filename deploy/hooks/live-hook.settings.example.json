@@ -1,0 +1,26 @@
+{
+  "_comment": "DragonOS live-session strip (v0.14.0; UserPromptSubmit v0.18.0, needs a desk at v0.18.0 or later; it is not async so prompt lands before notify, and its timeout is 1 s). Merge the hooks block into ~/.claude/settings.json on a host (box or laptop) only after the desk has live_sessions.enabled: true and a hook device token. The script always exits 0 and prints nothing; timeout is seconds. Adjust the python and script paths for the host (Windows: py -3 C:/path/to/dragon-live-hook.py). DRAGON_LIVE_URL, DRAGON_LIVE_TOKEN_FILE and DRAGON_LIVE_HOST can live in the env block below or in ~/.dragonos/live-hook.json as url, token_file, host.",
+  "env": {
+    "DRAGON_LIVE_URL": "https://desk.example.ts.net",
+    "DRAGON_LIVE_TOKEN_FILE": "~/.dragonos/live-hook-token",
+    "DRAGON_LIVE_HOST": "laptop"
+  },
+  "hooks": {
+    "SessionStart": [
+      {"hooks": [{"type": "command", "command": "python3 ~/.dragonos/hooks/dragon-live-hook.py", "timeout": 5}]}
+    ],
+    "UserPromptSubmit": [
+      {"hooks": [{"type": "command", "command": "python3 ~/.dragonos/hooks/dragon-live-hook.py", "timeout": 1}]}
+    ],
+    "Stop": [
+      {"hooks": [{"type": "command", "command": "python3 ~/.dragonos/hooks/dragon-live-hook.py", "timeout": 5}]}
+    ],
+    "Notification": [
+      {"matcher": "permission_prompt|idle_prompt|elicitation_dialog",
+       "hooks": [{"type": "command", "command": "python3 ~/.dragonos/hooks/dragon-live-hook.py", "timeout": 5}]}
+    ],
+    "SessionEnd": [
+      {"hooks": [{"type": "command", "command": "python3 ~/.dragonos/hooks/dragon-live-hook.py", "timeout": 5}]}
+    ]
+  }
+}

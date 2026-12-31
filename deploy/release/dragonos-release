@@ -1,0 +1,403 @@
+#!/usr/bin/python3 -I
+"""dragonos-release: the box publish of one confirmed DragonOS tag (Hubs Phase 6, design section 5).
+
+Run as root: ``sudo dragonos-release --tag vX.Y.Z [--dry-run]``. Installed as a copy at /usr/local/sbin/dragonos-release
+(so a deploy cannot replace it while it runs). It trusts no caller: it reads the confirmation serve wrote on a
+confirmed Publish, checks it as the Phase 1 hook does, then deploys only that tag at only that commit.
+
+1. Read /var/lib/dragonos/releases/dragonos/<tag>.json (opened O_NOFOLLOW, checked on the descriptor): a regular
+   file under 64 KiB; file and folders owned by root or dragonos and not writable by group or others; the form of
+   hub, payload_digest and card_id; schema, class, answer, repo (release.conf repo=), tag, box-tagged-deploy in allow, and the time window.
+2. Preflight, nothing changed yet: /etc/dragonos/release.conf, the deploy repository checkout and its setup script are owned
+   by root and not writable by group or others; the checkout is clean and on main; the lock's first line names this
+   tag; git ls-remote gives the tag's commit and it equals tag_sha; deploy/dragonos/dragonos-setup.sh --dry-run
+   exits 0 and prints no "(dry-run, would stop)" line except the one about the running desk.
+3. systemctl stop dragonos (a running desk makes "dragonos backup" refuse); run "dragonos backup" as the dragonos
+   user (absolute path, HOME and DRAGONOS_CONFIG set). A failed backup starts the desk again: nothing was installed.
+4. dragonos-setup.sh --phase base --tag <tag> --stage <stage>, its output streamed to stderr and to
+   /var/log/dragonos-release/<tag>.setup.log (1 MiB kept); check /opt/dragonos/src HEAD equals tag_sha; systemctl
+   start dragonos; wait up to 60 seconds (N7) for it to be active.
+5. Write <tag>.result (root, 0644, no .json suffix, through an O_EXCL temporary file): {tag, tag_sha, card_id,
+   state: ok|failed, step, detail, started_at, finished_at}, on every outcome after the preflight, any exception and
+   an interrupt included (recorded at the step reached). After a failure the desk is started again only when it was
+   stopped, the installed code is known (the old install untouched, or HEAD verified at tag_sha) and
+   "dragonos --version" runs: a desk stopped while the install may be half replaced stays stopped.
+
+Every command runs with a fixed PATH; the caller's environment is not passed on.
+--dry-run runs steps 1 and 2 only and never calls systemctl. Nothing here is installed by the DragonOS repo; see
+deploy/release/README.md. Every number is proposed.
+"""
+from __future__ import annotations
+
+import datetime as _dt
+import json
+import os
+import re
+import stat
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+CONFIRM_DIR = Path("/var/lib/dragonos/releases")
+CONF = Path("/etc/dragonos/release.conf")
+REPO_NAME = "dragonos"
+COMMAND = "box-tagged-deploy"
+MAX_BYTES = 64 * 1024
+MAX_HOURS = 24
+WAIT_S = 60
+TAG_RE = re.compile(r"^v[0-9]+\.[0-9]+\.[0-9]+(\.post[0-9]+)?$")
+SHA_RE = re.compile(r"^[0-9a-f]{40}$")
+HEX64_RE = re.compile(r"^[0-9a-f]{64}$")
+HUB_RE = re.compile(r"^[a-z0-9][a-z0-9._-]{0,63}$")
+CARD_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9@._#/-]{0,199}$")
+FIELDS = ("schema", "class", "card_id", "repo", "tag", "tag_sha", "hub", "answer", "allow", "payload_digest",
+          "confirmed_at", "expires_at", "written_by")
+STAMP = "%Y-%m-%dT%H:%M:%SZ"
+LOCK = "deploy/dragonos/lock/dragonos.txt"
+SETUP = "deploy/dragonos/dragonos-setup.sh"
+PATH_ENV = "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"   # fixed: the caller's PATH is never used
+LOG_DIR = Path("/var/log/dragonos-release")
+LOG_CAP = 1024 * 1024   # bytes of setup output kept per tag (the journal gets every line)
+RUNNING_DESK = "dragonos.service"   # the one "(dry-run, would stop)" line the preflight accepts
+
+
+class Refused(Exception):
+    def __init__(self, step: str, detail: str):
+        super().__init__(f"{step}: {detail}")
+        self.step, self.detail = step, detail
+
+
+def _dragonos_uid() -> int | None:
+    try:
+        import pwd
+        return pwd.getpwnam("dragonos").pw_uid
+    except (ImportError, KeyError):
+        return None
+
+
+def _trusted(st: os.stat_result, owners: set[int]) -> bool:
+    return st.st_uid in owners and not st.st_mode & 0o022
+
+
+def read_confirmation(confirm_dir: Path, tag: str, now: _dt.datetime, *, owners: set[int], repo: str) -> dict:
+    """Step 1: the confirmation, with at least the hook's checks. Raises ``Refused``."""
+    if not TAG_RE.fullmatch(tag):
+        raise Refused("confirmation", f"tag {tag!r} is not vX.Y.Z")
+    for folder in (confirm_dir, confirm_dir / REPO_NAME):
+        try:
+            st = os.lstat(folder)
+        except OSError:
+            raise Refused("confirmation", f"{folder} is missing") from None
+        if stat.S_ISLNK(st.st_mode) or not stat.S_ISDIR(st.st_mode) or not _trusted(st, owners):
+            raise Refused("confirmation", f"{folder} is a symlink, not a folder, not owned by root or dragonos, "
+                                          "or writable by its group or others")
+    path = confirm_dir / REPO_NAME / f"{tag}.json"
+    try:
+        fd = os.open(path, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0))
+    except FileNotFoundError:
+        raise Refused("confirmation", f"no confirmation at {path}: confirm Publish on the card first") from None
+    except OSError as e:
+        raise Refused("confirmation", f"{path} cannot be opened (a symlink?): {e.strerror or e}") from None
+    try:
+        st = os.fstat(fd)
+        if not stat.S_ISREG(st.st_mode) or not _trusted(st, owners):
+            raise Refused("confirmation", f"{path} is not a regular file owned by root or dragonos and closed to "
+                                          "group and other writes")
+        if st.st_size > MAX_BYTES:
+            raise Refused("confirmation", f"{path} is over {MAX_BYTES} bytes")
+        raw = os.read(fd, MAX_BYTES + 1)
+    finally:
+        os.close(fd)
+    try:
+        data = json.loads(raw.decode("utf-8"))
+    except ValueError:
+        raise Refused("confirmation", f"{path} is not JSON") from None
+    if not isinstance(data, dict):
+        raise Refused("confirmation", "not a JSON object")
+    missing = [k for k in FIELDS if k not in data]
+    if missing:
+        raise Refused("confirmation", f"missing {', '.join(missing)}")
+    checks = (
+        (data["schema"] == 1 and not isinstance(data["schema"], bool), "schema is not 1"),
+        (data["class"] == "release", "class is not release"),
+        (data["answer"] == "publish", "answer is not publish"),
+        (data["repo"] == repo, f"repo is not {repo}"),
+        (data["tag"] == tag, f"tag is not {tag}"),
+        (isinstance(data["tag_sha"], str) and bool(SHA_RE.fullmatch(data["tag_sha"])), "tag_sha is not 40 hex"),
+        (isinstance(data["allow"], list) and COMMAND in data["allow"], f"{COMMAND} is not allowed"),
+        (isinstance(data["hub"], str) and bool(HUB_RE.fullmatch(data["hub"])), "hub is not a hub name"),
+        (isinstance(data["payload_digest"], str) and bool(HEX64_RE.fullmatch(data["payload_digest"])),
+         "payload_digest is not 64 hex"),
+        (isinstance(data["card_id"], str) and bool(CARD_RE.fullmatch(data["card_id"])), "card_id is not an item id"),
+    )
+    for ok, why in checks:
+        if not ok:
+            raise Refused("confirmation", why)
+    try:
+        start = _dt.datetime.strptime(str(data["confirmed_at"]), STAMP).replace(tzinfo=_dt.timezone.utc)
+        end = _dt.datetime.strptime(str(data["expires_at"]), STAMP).replace(tzinfo=_dt.timezone.utc)
+    except ValueError:
+        raise Refused("confirmation", "times are not UTC seconds with Z") from None
+    if end - start > _dt.timedelta(hours=MAX_HOURS) or not start <= now < end:
+        raise Refused("confirmation", "outside its time window (expired, not yet valid, or over 24 hours)")
+    return data
+
+
+def read_conf(path: Path, *, owners: set[int] = frozenset({0})) -> dict:
+    """``key=value`` lines: repo (``<owner>/dragonos``, as the confirmation names it), orch_dir (the root-owned
+    deploy repository checkout), remote (the DragonOS clone URL); optional stage, src_dir, setup (default
+    <orch_dir>/deploy/dragonos/dragonos-setup.sh), dragonos (default /opt/dragonos/venv/bin/dragonos), config
+    (default /home/dragonos/.dragonos/config.yml), user (default dragonos), home (default /home/dragonos). The file must be owned by root and not
+    writable by group or others."""
+    out = {"stage": "/root/dragonos-stage", "src_dir": "/opt/dragonos/src", "dragonos": "/opt/dragonos/venv/bin/dragonos",
+           "config": "/home/dragonos/.dragonos/config.yml", "user": "dragonos", "home": "/home/dragonos"}
+    try:
+        st = os.lstat(path)
+        text = path.read_text(encoding="utf-8")
+    except OSError:
+        raise Refused("preflight", f"{path} is missing (fix: write repo=, orch_dir= and remote= there)") from None
+    if stat.S_ISLNK(st.st_mode) or not stat.S_ISREG(st.st_mode) or not _trusted(st, set(owners)):
+        raise Refused("preflight", f"{path} must be a regular file owned by root and not writable by others")
+    for line in text.splitlines():
+        line = line.strip()
+        if line and not line.startswith("#") and "=" in line:
+            key, value = line.split("=", 1)
+            out[key.strip()] = value.strip()
+    for key in ("repo", "orch_dir", "remote"):
+        if not out.get(key):
+            raise Refused("preflight", f"{path} has no {key}=")
+    out.setdefault("setup", str(Path(out["orch_dir"]) / SETUP))
+    _trusted_path(Path(out["orch_dir"]), set(owners), "orch_dir")
+    _trusted_path(Path(out["setup"]), set(owners), "the setup script")
+    return out
+
+
+def _root_home() -> str:
+    try:
+        import pwd
+        return pwd.getpwuid(os.geteuid()).pw_dir or "/root"
+    except (ImportError, KeyError):
+        return "/root"
+
+
+def _env() -> dict:
+    """The environment of every command: a fixed PATH and the running user's (root's) HOME, for git and the
+    setup script; nothing else of the caller's."""
+    return {"PATH": PATH_ENV, "HOME": _root_home(), "LANG": "C.UTF-8", "LC_ALL": "C.UTF-8"}
+
+
+def _run(run, argv: list[str]) -> subprocess.CompletedProcess:
+    return run(argv, capture_output=True, text=True, errors="replace", env=_env())
+
+
+def stream_run(argv: list[str], log_path: Path, cap: int = LOG_CAP) -> int:
+    """Run ``argv`` with its output streamed line by line to stderr (the journal or the owner's terminal) and to
+    ``log_path`` (at most ``cap`` bytes, then one "log capped" line). Its exit code."""
+    log_path.parent.mkdir(parents=True, exist_ok=True)
+    written = 0
+    with open(log_path, "w", encoding="utf-8", errors="replace") as log, \
+            subprocess.Popen(argv, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace",
+                             env=_env()) as proc:
+        for line in proc.stdout:
+            sys.stderr.write(line)
+            if written < cap:
+                log.write(line[: cap - written])
+                written += len(line)
+                if written >= cap:
+                    log.write("\n... log capped\n")
+        return proc.wait()
+
+
+def _trusted_path(path: Path, owners: set[int], what: str) -> None:
+    """``path`` (a file or folder, not a symlink) owned by root and closed to group and other writes."""
+    try:
+        st = os.lstat(path)
+    except OSError:
+        raise Refused("preflight", f"{what} {path} is missing") from None
+    if stat.S_ISLNK(st.st_mode) or not _trusted(st, owners):
+        raise Refused("preflight", f"{what} {path} must be owned by root and not writable by group or others")
+
+
+def _as_dragonos(conf: dict, *args: str) -> list[str]:
+    """``dragonos <args>`` as the dragonos user, by absolute path, with its HOME and config (as the setup script's
+    ``sudo -H`` gives it)."""
+    return ["runuser", "-u", conf["user"], "--", "env", f"HOME={conf['home']}", f"DRAGONOS_CONFIG={conf['config']}",
+            conf["dragonos"], *args]
+
+
+def preflight(conf: dict, tag: str, tag_sha: str, run) -> None:
+    """Step 2: nothing changes. Raises ``Refused``."""
+    orch = conf["orch_dir"]
+    r = _run(run, ["git", "-C", orch, "status", "--porcelain"])
+    if r.returncode != 0 or r.stdout.strip():
+        raise Refused("preflight", "the deploy repository checkout is not clean")
+    r = _run(run, ["git", "-C", orch, "rev-parse", "--abbrev-ref", "HEAD"])
+    if r.returncode != 0 or r.stdout.strip() != "main":
+        raise Refused("preflight", "the deploy repository checkout is not on main")
+    try:
+        first = (Path(orch) / LOCK).read_text(encoding="utf-8").splitlines()[0]
+    except (OSError, IndexError):
+        first = ""
+    if tag not in first.split():
+        raise Refused("preflight", f"the lock's first line does not name {tag} (fix: make-lock.sh, then the "
+                                   f"deploy repository commit lock: dragonos {tag})")
+    r = _run(run, ["git", "ls-remote", "--", conf["remote"], f"refs/tags/{tag}^{{}}", f"refs/tags/{tag}"])
+    shas = {line.split()[1]: line.split()[0] for line in r.stdout.splitlines() if len(line.split()) == 2}
+    remote = shas.get(f"refs/tags/{tag}^{{}}") or shas.get(f"refs/tags/{tag}")
+    if r.returncode != 0 or remote != tag_sha:
+        raise Refused("preflight", f"the remote tag {tag} is at {remote or 'nothing'}, the card named {tag_sha[:12]}")
+    r = _run(run, [conf["setup"], "--dry-run", "--phase", "base", "--tag", tag, "--stage", conf["stage"]])
+    if r.returncode != 0:
+        raise Refused("preflight", f"dragonos-setup.sh --dry-run exited {r.returncode}")
+    stops = [line for line in (r.stdout + r.stderr).splitlines()
+             if "(dry-run, would stop)" in line and RUNNING_DESK not in line]
+    if stops:
+        raise Refused("preflight", f"dragonos-setup.sh --dry-run would stop: {stops[0].strip()}")
+
+
+def write_result(confirm_dir: Path, data: dict, state: str, step: str, detail: str, started: _dt.datetime,
+                 finished: _dt.datetime) -> None:
+    tag = data["tag"]
+    folder = confirm_dir / REPO_NAME
+    st = os.lstat(folder)
+    if stat.S_ISLNK(st.st_mode) or not stat.S_ISDIR(st.st_mode) or st.st_mode & 0o022:
+        raise OSError(f"{folder} is a symlink, not a folder, or writable by group or others")
+    path = folder / f"{tag}.result"
+    tmp = folder / f".{tag}.result.{os.getpid()}.{time.monotonic_ns()}.tmp"
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0), 0o644)
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
+        os.fchmod(f.fileno(), 0o644)
+        json.dump({"tag": tag, "tag_sha": data["tag_sha"], "card_id": data["card_id"], "state": state, "step": step,
+                   "detail": detail, "started_at": started.strftime(STAMP),
+                   "finished_at": finished.strftime(STAMP)}, f)
+    os.replace(tmp, path)
+
+
+def deploy(conf: dict, tag: str, tag_sha: str, run, sleep=time.sleep, progress: dict | None = None,
+           stream=None, log_path: Path | None = None) -> None:
+    """Steps 3 and 4: stop the desk (``dragonos backup`` refuses while a desk answers), back up, install, verify
+    HEAD, start. Raises ``Refused`` with the step reached; an OSError is recorded at that step. ``progress`` says how
+    far it got: ``step``, ``stopped`` (systemctl stop ran), ``old_install`` (the old verified install is still in
+    place: nothing was installed yet) and ``head_ok`` (HEAD verified at the tag's commit)."""
+    progress = progress if progress is not None else {}
+    progress.update(step="log", stopped=False, old_install=True, head_ok=False)
+    if log_path is not None:   # before the stop: a log that cannot be written never leaves the desk down
+        try:
+            log_path.parent.mkdir(parents=True, exist_ok=True)
+            with open(log_path, "a", encoding="utf-8"):
+                pass
+        except OSError as e:
+            raise Refused("log", f"cannot write {log_path}: {e.strerror or e}; nothing was stopped") from None
+    progress["step"] = "stop"
+    src = Path(conf["src_dir"])
+    try:
+        before = (src / ".git" / "HEAD").read_text(encoding="utf-8").strip()
+    except OSError:
+        before = "unknown"
+    print(f"installed before: {before}")
+    try:
+        progress["stopped"] = True   # from here the desk may be down
+        if _run(run, ["systemctl", "stop", "dragonos"]).returncode != 0:
+            raise Refused("stop", "systemctl stop dragonos failed")
+        progress["step"] = "backup"
+        if _run(run, _as_dragonos(conf, "backup")).returncode != 0:
+            raise Refused("backup", "dragonos backup failed; nothing was installed")
+        progress["step"] = "setup"
+        progress["old_install"] = False   # the install may now be half replaced: no start until HEAD is verified
+        argv = [conf["setup"], "--phase", "base", "--tag", tag, "--stage", conf["stage"]]
+        code = stream(argv, log_path) if stream is not None else _run(run, argv).returncode
+        if code != 0:
+            raise Refused("setup", f"dragonos-setup.sh exited {code}" + (f"; its output is in {log_path}"
+                                                                          if log_path else ""))
+        progress["step"] = "head"
+        r = _run(run, ["git", "-C", str(src), "rev-parse", "HEAD"])
+        if r.stdout.strip() != tag_sha:
+            raise Refused("head", f"{src} is at {r.stdout.strip()[:12] or 'nothing'}, not {tag_sha[:12]}; the desk "
+                                  "stays stopped")
+        progress["head_ok"] = True
+        progress["step"] = "start"
+        if _run(run, ["systemctl", "start", "dragonos"]).returncode != 0:
+            raise Refused("start", "systemctl start dragonos failed")
+        for _ in range(WAIT_S):
+            if _run(run, ["systemctl", "is-active", "--quiet", "dragonos"]).returncode == 0:
+                return
+            sleep(1)
+        raise Refused("start", f"dragonos not active after {WAIT_S} s")
+    except OSError as e:
+        raise Refused(progress["step"], f"{type(e).__name__}: {e}") from None
+
+
+ROLLBACK = ("Rollback (template, not exercised): stop dragonos; check out your deploy repository at the commit titled \"lock: "
+            "dragonos <previous tag>\"; dragonos-setup.sh --repo <that worktree> --phase base --tag <previous tag> "
+            "--stage /root/dragonos-stage; start dragonos; restore the backup when the store format changed.")
+
+
+def _after_failure(conf: dict, progress: dict, run) -> None:
+    """Start the desk again after a failure only when it was stopped and the installed code is known: the old
+    verified install untouched (a failed backup), or HEAD verified at the tag's commit; and the installed dragonos
+    runs. A desk stopped while the install may be half replaced stays stopped; one never stopped needs no start."""
+    if not progress.get("stopped") or not (progress.get("head_ok") or progress.get("old_install")):
+        return
+    try:
+        if _run(run, _as_dragonos(conf, "--version")).returncode == 0:
+            _run(run, ["systemctl", "start", "dragonos"])
+    except OSError as e:
+        print(f"dragonos-release: could not restart the desk: {e}", file=sys.stderr)
+
+
+def main(argv=None, *, confirm_dir: Path = CONFIRM_DIR, conf_path: Path = CONF, run=subprocess.run,
+         now=None, owners: set[int] | None = None, conf_owners: set[int] | None = None, sleep=time.sleep,
+         finish=None, stream=stream_run) -> int:
+    import argparse
+    ap = argparse.ArgumentParser(prog="dragonos-release")
+    ap.add_argument("--tag", required=True)
+    ap.add_argument("--dry-run", action="store_true")
+    args = ap.parse_args(argv)
+    when = now() if now else _dt.datetime.now(_dt.timezone.utc)
+    if owners is None:
+        uid = _dragonos_uid()
+        owners = {0} | ({uid} if uid is not None else set())
+    try:
+        conf = read_conf(conf_path, owners=conf_owners if conf_owners is not None else {0})
+        data = read_confirmation(confirm_dir, args.tag, when, owners=owners, repo=conf["repo"])
+        preflight(conf, args.tag, data["tag_sha"], run)
+    except Refused as e:
+        print(f"dragonos-release: refused at {e.step}: {e.detail}", file=sys.stderr)
+        return 2
+    except OSError as e:
+        print(f"dragonos-release: refused at preflight: {e}", file=sys.stderr)
+        return 2
+    if args.dry_run:
+        print(f"dragonos-release: dry run: {args.tag} at {data['tag_sha']} would be deployed; nothing changed")
+        return 0
+    state, step, detail = "failed", "deploy", "interrupted"
+    progress: dict = {}
+    log_path = Path(conf.get("log_dir") or LOG_DIR) / f"{args.tag}.setup.log"
+    try:
+        deploy(conf, args.tag, data["tag_sha"], run, sleep, progress, stream=stream, log_path=log_path)
+        state, step, detail = "ok", "done", ""
+    except Refused as e:
+        state, step, detail = "failed", e.step, e.detail
+    except Exception as e:  # noqa: BLE001 - recorded at the step reached; a stopped desk always gets a result
+        state, step, detail = "failed", progress.get("step", "deploy"), f"{type(e).__name__}: {e}"
+    except BaseException as e:   # KeyboardInterrupt, SystemExit: recorded, then it goes on
+        detail = f"interrupted ({type(e).__name__})"
+        raise
+    finally:   # KeyboardInterrupt and the like too: the result is written, then the interrupt goes on
+        if state == "failed":
+            step = step if step != "deploy" else progress.get("step", "deploy")
+            _after_failure(conf, progress, run)
+        finished = finish() if finish else _dt.datetime.now(_dt.timezone.utc)
+        try:
+            write_result(confirm_dir, data, state, step, detail, when, finished)
+        except OSError as e:
+            print(f"dragonos-release: result file not written: {e}", file=sys.stderr)
+    if state == "failed":
+        print(f"dragonos-release: FAILED at {step}: {detail}\n{ROLLBACK}", file=sys.stderr)
+        return 1
+    print(f"dragonos-release: {args.tag} deployed at {data['tag_sha'][:12]}")
+    return 0
+
+if __name__ == "__main__":
+    sys.exit(main())

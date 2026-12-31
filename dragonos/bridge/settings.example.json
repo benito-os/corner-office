@@ -1,0 +1,12 @@
+{
+  "_comment": "DragonOS laptop bridge hooks. `dragonos bridge settings` prints this block with the paths filled in; copy its output into the project's .claude/settings.json (or ~/.claude/settings.json). <PY> is the absolute path to a Python >=3.11 that has dragonos installed and <HOOK> the absolute path to dragonos/bridge/hooks/dragonos_hook.py. Hook timeouts must exceed the daemon's --permission-wait / --continue-wait plus ~60 s; the hook falls through (prints nothing) when no DragonOS page is live, the daemon is down or the owner does not answer in time. UserPromptSubmit (async) only tells the daemon the terminal moved on, so it takes a waiting card off the TV.",
+  "hooks": {
+    "SessionStart": [{"hooks": [{"type": "command", "command": "\"<PY>\" \"<HOOK>\"", "timeout": 10}]}],
+    "SessionEnd": [{"hooks": [{"type": "command", "command": "\"<PY>\" \"<HOOK>\"", "timeout": 5}]}],
+    "UserPromptSubmit": [{"hooks": [{"type": "command", "command": "\"<PY>\" \"<HOOK>\"", "timeout": 10, "async": true}]}],
+    "PermissionRequest": [{"hooks": [{"type": "command", "command": "\"<PY>\" \"<HOOK>\"", "timeout": 900}]}],
+    "Stop": [{"hooks": [{"type": "command", "command": "\"<PY>\" \"<HOOK>\"", "timeout": 900}]}],
+    "PreToolUse": [{"matcher": "AskUserQuestion", "hooks": [{"type": "command", "command": "\"<PY>\" \"<HOOK>\"", "timeout": 900}]}],
+    "Notification": [{"matcher": "permission_prompt|idle_prompt", "hooks": [{"type": "command", "command": "\"<PY>\" \"<HOOK>\"", "timeout": 10, "async": true}]}]
+  }
+}

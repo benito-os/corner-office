@@ -1,0 +1,15 @@
+# deploy/waker/dragon-wake.path -> /etc/systemd/system/ (root 0644). DragonOS v0.14.0.
+# Starts dragon-wake.service as soon as serve touches the wake flag (an owner answer on a waker card; serve
+# writes it only when waker.enabled). Every `dragonos wake` exit removes the flag (off, no store, busy,
+# paused, done), so PathExists does not retrigger in a loop. The path is the default state dir
+# (waker.state_dir unset = ~/.dragonos/waker); change it here if config sets another.
+# SHIPPED DISABLED: enable steps are in dragon-wake.service.
+[Unit]
+Description=DragonOS: Dragon waker on an owner answer
+
+[Path]
+PathExists=/home/dragonos/.dragonos/waker/wake.flag
+Unit=dragon-wake.service
+
+[Install]
+WantedBy=paths.target

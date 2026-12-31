@@ -1,0 +1,110 @@
+{
+ "schema": "hubs.hit-rate/1",
+ "as_of": "2026-11-30",
+ "roles": {
+  "growth-officer": {
+   "history": [
+    {
+     "id": "growth-officer-juniper-2026-09-14-r1-1",
+     "hub": "juniper",
+     "answer": "accepted",
+     "answered": "2026-09-15"
+    },
+    {
+     "id": "growth-officer-juniper-2026-09-21-r1-1",
+     "hub": "juniper",
+     "answer": "declined",
+     "answered": "2026-09-22"
+    },
+    {
+     "id": "growth-officer-juniper-2026-09-28-r1-1",
+     "hub": "juniper",
+     "answer": "declined",
+     "answered": "2026-09-29"
+    },
+    {
+     "id": "growth-officer-juniper-2026-10-05-r1-1",
+     "hub": "juniper",
+     "answer": "declined",
+     "answered": "2026-10-06"
+    },
+    {
+     "id": "growth-officer-juniper-2026-10-12-r1-1",
+     "hub": "juniper",
+     "answer": "declined",
+     "answered": "2026-10-13"
+    },
+    {
+     "id": "growth-officer-juniper-2026-10-19-r1-1",
+     "hub": "juniper",
+     "answer": "declined",
+     "answered": "2026-10-20"
+    },
+    {
+     "id": "growth-officer-juniper-2026-11-02-r1-1",
+     "hub": "juniper",
+     "answer": "declined",
+     "answered": "2026-11-03"
+    },
+    {
+     "id": "growth-officer-juniper-2026-10-26-r1-1",
+     "hub": "juniper",
+     "answer": "expired",
+     "answered": "2026-11-09"
+    },
+    {
+     "id": "growth-officer-juniper-2026-11-09-r1-1",
+     "hub": "juniper",
+     "answer": "declined",
+     "answered": "2026-11-10"
+    },
+    {
+     "id": "growth-officer-juniper-2026-11-16-r1-1",
+     "hub": "juniper",
+     "answer": "declined",
+     "answered": "2026-11-17"
+    },
+    {
+     "id": "growth-officer-juniper-2026-11-23-r1-1",
+     "hub": "juniper",
+     "answer": "declined",
+     "answered": "2026-11-24"
+    },
+    {
+     "id": "growth-officer-juniper-2026-11-30-r1-1",
+     "hub": "juniper",
+     "answer": "declined",
+     "answered": "2026-12-01"
+    }
+   ]
+  },
+  "cto": {
+   "history": [
+    {
+     "id": "cto-nova-2026-11-02-r1-1",
+     "hub": "nova",
+     "answer": "accepted",
+     "answered": "2026-11-03"
+    },
+    {
+     "id": "cto-nova-2026-11-09-r1-1",
+     "hub": "nova",
+     "answer": "accepted",
+     "answered": "2026-11-10"
+    },
+    {
+     "id": "cto-juniper-2026-11-16-r1-1",
+     "hub": "juniper",
+     "answer": "declined",
+     "answered": "2026-11-17"
+    },
+    {
+     "id": "cto-juniper-2026-11-23-r1-2",
+     "hub": "juniper",
+     "answer": "dropped-by-cap",
+     "answered": "2026-11-23"
+    }
+   ]
+  }
+ }
+}

@@ -1,0 +1,26 @@
+# systemd unit for `dragonos serve` on a Linux box that sits on a tailnet.
+# Change User/Group and the /home/dragonos paths to the account that owns the store.
+# Install: copy to /etc/systemd/system/dragonos.service, then
+#   systemctl daemon-reload && systemctl enable --now dragonos
+[Unit]
+Description=DragonOS desk (dragonos serve)
+After=network-online.target tailscaled.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=dragonos
+Group=dragonos
+Environment=DRAGONOS_CONFIG=/home/dragonos/.dragonos/config.yml
+# Optional file holding CLAUDE_CODE_OAUTH_TOKEN from `claude setup-token` (mode 0400, owned by the
+# service user). The leading "-" lets the unit start without it.
+EnvironmentFile=-/home/dragonos/.cred/claude.env
+ExecStart=/opt/dragonos/venv/bin/dragonos serve
+Restart=always
+RestartSec=5
+KillSignal=SIGTERM
+TimeoutStopSec=30
+# Suggested, not set here: MemoryMax=2.5G when voice (whisper) runs; see README.md.
+
+[Install]
+WantedBy=multi-user.target

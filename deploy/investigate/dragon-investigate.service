@@ -1,0 +1,57 @@
+# deploy/investigate/dragon-investigate.service -> /etc/systemd/system/ (root 0644). DragonOS v0.15.0.
+# The alert investigator: one `dragonos investigate` pass (uid dragonos, the DragonOS venv). Started within seconds of
+# an owner's Investigate answer by dragon-investigate.path, and every 5 minutes by dragon-investigate.timer (a pass
+# with nothing queued exits at once, no model).
+#
+# SHIPPED DISABLED. Nothing here runs until both are true:
+#   1. config.yml has `investigate: {enabled: true}` (false, the default: one line, exit 0, and serve refuses an
+#      Investigate answer);
+#   2. the units are installed and enabled (a setup script can do both):
+#        sudo install -m 0644 deploy/investigate/dragon-investigate.{service,timer,path} /etc/systemd/system/
+#        sudo systemctl daemon-reload && sudo systemctl enable --now dragon-investigate.timer dragon-investigate.path
+#   State: dragonos investigate --status. Logs: journalctl -u dragon-investigate.
+#
+# The model has no shell and no file tools: its only tools are dragonos/investigate/tools.py (journalctl and
+# systemctl on dragonos*/dragon-* units, routine logs and reporter state, store reads, configured health URLs,
+# git log of the box clones), read-only, redacted. SupplementaryGroups=systemd-journal lets journalctl read the
+# routines' journal; it is granted to this unit only (the dragonos user is not added to the group). Network: the
+# uid's nftables lines (api.anthropic.com, GitHub, push) apply; a health URL outside them answers "no answer".
+[Unit]
+Description=DragonOS: alert investigator pass
+After=dragonos.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=dragonos
+Group=dragonos
+SupplementaryGroups=systemd-journal
+WorkingDirectory=/home/dragonos
+Environment=HOME=/home/dragonos
+Environment=TZ=UTC
+Environment=DRAGONOS_CONFIG=/home/dragonos/.dragonos/config.yml
+Environment=PYTHONDONTWRITEBYTECODE=1
+# The waker's model login (CLAUDE_CODE_OAUTH_TOKEN, root 0400); missing = the run fails and the card says so.
+EnvironmentFile=-/etc/dragonos/waker-claude.env
+ExecStart=/opt/dragonos/venv/bin/dragonos investigate
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/home/dragonos
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictSUIDSGID=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+LockPersonality=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+CapabilityBoundingSet=
+UMask=0077
+MemoryMax=2G
+# 3 investigations a pass (PER_PASS) x investigate.timeout_s 300 + margin
+TimeoutStartSec=20min

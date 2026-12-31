@@ -1,0 +1,94 @@
+{
+ "schema": "hubs.opportunities-card/1",
+ "hub": "juniper",
+ "business": "juniper",
+ "week": "2026-W49",
+ "filed": "2026-11-30",
+ "push": false,
+ "sources": [
+  "~/.dragonos/hubs/juniper/roles/growth-officer/2026-11-30-r1.json",
+  "~/.dragonos/hubs/juniper/roles/cto/2026-11-30-r1.json"
+ ],
+ "proposals": [
+  {
+   "role": "growth-officer",
+   "id": "growth-officer-juniper-2026-11-30-r1-1",
+   "rank": 1,
+   "title": "Add a how-to page for importing existing records",
+   "trigger": {
+    "kind": "customer-mail",
+    "ref": "mail pointer 0007",
+    "evidence": "A fictional customer asked how to bring existing records into Juniper Sample."
+   },
+   "proposal": "Write a short how-to page on importing existing records, as a draft in the site repo. The same question can be answered once for everyone.",
+   "effort": "small",
+   "class": "other",
+   "owner_must_approve": [
+    "Accept on the Opportunities card",
+    "Publish the page through a release card"
+   ],
+   "options": [
+    "accept",
+    "decline",
+    "later"
+   ],
+   "recommended": "none",
+   "filed": "2026-11-30",
+   "expires": "2026-12-14"
+  },
+  {
+   "role": "cto",
+   "id": "cto-juniper-2026-11-30-r1-1",
+   "rank": 2,
+   "title": "Add the reminder flow to the self-test",
+   "trigger": {
+    "kind": "release",
+    "ref": "fixture tag sample-1.4.0",
+    "evidence": "The fixture reminder flow has no self-test path."
+   },
+   "proposal": "Extend the self-test so it fires one reminder in test.",
+   "effort": "medium",
+   "class": "other",
+   "owner_must_approve": [
+    "Accept on the Opportunities card"
+   ],
+   "options": [
+    "accept",
+    "decline",
+    "later"
+   ],
+   "recommended": "none",
+   "filed": "2026-11-30",
+   "expires": "2026-12-14"
+  },
+  {
+   "role": "growth-officer",
+   "id": "growth-officer-juniper-2026-11-30-r1-2",
+   "rank": 3,
+   "title": "Release note for the fictional reminder feature",
+   "trigger": {
+    "kind": "release",
+    "ref": "fixture tag sample-1.4.0",
+    "evidence": "The fixture release adds reminders."
+   },
+   "proposal": "Draft a short release note for the site's changes page so trial users see the new reminders.",
+   "effort": "small",
+   "class": "other",
+   "owner_must_approve": [
+    "Accept on the Opportunities card",
+    "Publish the note through a release card"
+   ],
+   "options": [
+    "accept",
+    "decline",
+    "later"
+   ],
+   "recommended": "none",
+   "filed": "2026-11-30",
+   "expires": "2026-12-14"
+  }
+ ],
+ "dropped": [
+  "cto-juniper-2026-11-30-r1-2"
+ ]
+}

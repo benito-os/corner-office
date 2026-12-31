@@ -1,0 +1,117 @@
+{
+ "schema": "hubs.role-proposals/1",
+ "role": "growth-officer",
+ "hub": "juniper",
+ "business": "juniper",
+ "filed": "2026-11-30",
+ "run": 1,
+ "woke_for": {
+  "kind": "release",
+  "ref": "fixture tag sample-1.4.0"
+ },
+ "inputs_read": [
+  "~/.dragonos/hubs/juniper/ledger.md (last 20 lines)",
+  "docs/status.md",
+  "release sample-1.4.0: PR list from the hub",
+  "/var/lib/dragonos-hubs/inbox/juniper/mail-pointer-0007.json"
+ ],
+ "proposals": [
+  {
+   "id": "growth-officer-juniper-2026-11-30-r1-1",
+   "rank": 1,
+   "title": "Add a how-to page for importing existing records",
+   "trigger": {
+    "kind": "customer-mail",
+    "ref": "mail pointer 0007",
+    "evidence": "A fictional customer asked how to bring existing records into Juniper Sample."
+   },
+   "proposal": "Write a short how-to page on importing existing records, as a draft in the site repo. The same question can be answered once for everyone.",
+   "effort": "small",
+   "class": "other",
+   "owner_must_approve": [
+    "Accept on the Opportunities card",
+    "Publish the page through a release card"
+   ],
+   "options": [
+    "accept",
+    "decline",
+    "later"
+   ],
+   "recommended": "none",
+   "filed": "2026-11-30",
+   "expires": "2026-12-14",
+   "draft_ids": [
+    "d2"
+   ]
+  },
+  {
+   "id": "growth-officer-juniper-2026-11-30-r1-2",
+   "rank": 2,
+   "title": "Release note for the fictional reminder feature",
+   "trigger": {
+    "kind": "release",
+    "ref": "fixture tag sample-1.4.0",
+    "evidence": "The fixture release adds reminders."
+   },
+   "proposal": "Draft a short release note for the site's changes page so trial users see the new reminders.",
+   "effort": "small",
+   "class": "other",
+   "owner_must_approve": [
+    "Accept on the Opportunities card",
+    "Publish the note through a release card"
+   ],
+   "options": [
+    "accept",
+    "decline",
+    "later"
+   ],
+   "recommended": "none",
+   "filed": "2026-11-30",
+   "expires": "2026-12-14",
+   "draft_ids": [
+    "d3"
+   ]
+  }
+ ],
+ "drafts": [
+  {
+   "id": "d1",
+   "for": "e1",
+   "kind": "reply",
+   "audience": "customer",
+   "status": "draft",
+   "review_flag": true,
+   "text": "[Fictional fixture text, not product copy.] Thanks for asking. We are writing a short guide on importing existing records and will send it when it is ready."
+  },
+  {
+   "id": "d2",
+   "for": "growth-officer-juniper-2026-11-30-r1-1",
+   "kind": "page-copy",
+   "audience": "customer",
+   "status": "draft",
+   "review_flag": true,
+   "text": "[Fictional fixture text, not product copy.] Importing existing records: a step-by-step outline goes here."
+  },
+  {
+   "id": "d3",
+   "for": "growth-officer-juniper-2026-11-30-r1-2",
+   "kind": "release-note",
+   "audience": "customer",
+   "status": "draft",
+   "review_flag": true,
+   "text": "[Fictional fixture text, not product copy.] Release 1.4 adds reminders."
+  }
+ ],
+ "escalations": [
+  {
+   "id": "e1",
+   "kind": "gated-class",
+   "class": "customer-text",
+   "ref": "mail pointer 0007",
+   "note": "A reply to the customer is drafted; sending is the owner's.",
+   "draft_ids": [
+    "d1"
+   ]
+  }
+ ]
+}

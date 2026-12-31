@@ -1,0 +1,5 @@
+{
+  "_": "Dragon artwork. head = left-column image, mark = small glyph for the 'mark' state. null = the drawn dragon (the #dragon sprite in index.html, the paths of dragon.svg). A raster name (dragon-head.png, black background, see the owner's asset notes, section 4) swaps in an <img> instead: PNGs composite with mix-blend-mode screen and are dimmed in CSS.",
+  "head": null,
+  "mark": null
+}

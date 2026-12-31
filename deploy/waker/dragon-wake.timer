@@ -1,0 +1,14 @@
+# deploy/waker/dragon-wake.timer -> /etc/systemd/system/ (root 0644). DragonOS v0.14.0.
+# Runs dragon-wake.service every 5 minutes. SHIPPED DISABLED: enable steps are in dragon-wake.service.
+# A pass with nothing new costs no model call; caps (waker.max_per_hour, max_per_day) are in code.
+[Unit]
+Description=DragonOS: Dragon waker every 5 minutes
+
+[Timer]
+OnCalendar=*:0/5
+AccuracySec=30s
+Persistent=false
+Unit=dragon-wake.service
+
+[Install]
+WantedBy=timers.target

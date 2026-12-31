@@ -1,0 +1,14 @@
+# deploy/investigate/dragon-investigate.timer -> /etc/systemd/system/ (root 0644). DragonOS v0.15.0.
+# Runs dragon-investigate.service every 5 minutes: a lost flag still gets its run; a pass with nothing queued costs
+# no model call. SHIPPED DISABLED: enable steps are in dragon-investigate.service.
+[Unit]
+Description=DragonOS: alert investigator every 5 minutes
+
+[Timer]
+OnCalendar=*:2/5
+AccuracySec=30s
+Persistent=false
+Unit=dragon-investigate.service
+
+[Install]
+WantedBy=timers.target

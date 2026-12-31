@@ -1,0 +1,221 @@
+{
+  "version": 1,
+  "date": "2026-12-01",
+  "generated_at": "2026-12-01T08:14:03Z",
+  "mode": "report-only",
+  "sections": {
+    "needs_you": [
+      {
+        "id": "48e5289cda7f",
+        "title": "Saturday hike plan",
+        "from_name": "Sam Rivera",
+        "from_address": "sam@example.com",
+        "why": "A person asked which trailhead you prefer; no reply in 3 days.",
+        "thread_url": "https://mail.google.com/mail/u/0/#all/19aa00000000a001",
+        "question_id": null
+      },
+      {
+        "id": "961f16dbc7fe",
+        "title": "Library card renewal due Dec 5",
+        "from_name": "City Library",
+        "from_address": "notices@library.example.org",
+        "why": "Deadline in 4 days.",
+        "thread_url": "https://mail.google.com/mail/u/0/#all/19aa00000000a002",
+        "question_id": null
+      },
+      {
+        "id": "4c1f86dd1e5c",
+        "title": "Weekly deals from Northwind Outfitters",
+        "from_name": "Northwind Outfitters",
+        "from_address": "deals@northwind.example.com",
+        "why": "Open question: archive this sender's promotions?",
+        "thread_url": "https://mail.google.com/mail/u/0/#all/19aa00000000a003",
+        "question_id": "G-140"
+      }
+    ],
+    "news": [
+      {
+        "id": "ef8065921461",
+        "topic": "Science",
+        "story": "A new survey of river otters finds populations recovering across three watersheds.",
+        "sources": [
+          {
+            "name": "Morning Field Notes",
+            "thread_url": "https://mail.google.com/mail/u/0/#all/19aa00000000b001"
+          },
+          {
+            "name": "The Weekly Naturalist",
+            "thread_url": "https://mail.google.com/mail/u/0/#all/19aa00000000b002"
+          }
+        ],
+        "shown": true
+      },
+      {
+        "id": "2fc3cdd5acf6",
+        "topic": "Technology",
+        "story": "A standards group publishes a draft for longer-lasting phone batteries.",
+        "sources": [
+          {
+            "name": "Circuit Digest",
+            "thread_url": "https://mail.google.com/mail/u/0/#all/19aa00000000b003"
+          }
+        ],
+        "shown": true
+      },
+      {
+        "id": "49a3216a5ab6",
+        "topic": "City",
+        "story": "The harbor ferry adds a late-evening run on weekends starting next month.",
+        "sources": [
+          {
+            "name": "Morning Field Notes",
+            "thread_url": "https://mail.google.com/mail/u/0/#all/19aa00000000b001"
+          }
+        ],
+        "shown": true
+      },
+      {
+        "id": "c5fe8946e501",
+        "topic": "Books",
+        "story": "A short list of winter reading picks centers on travel memoirs.",
+        "sources": [
+          {
+            "name": "Paper Lantern",
+            "thread_url": "https://mail.google.com/mail/u/0/#all/19aa00000000b004"
+          }
+        ],
+        "shown": true
+      },
+      {
+        "id": "d4c937dcbe4f",
+        "topic": "Food",
+        "story": "Three ways to use leftover squash, from soup to a quick bread.",
+        "sources": [
+          {
+            "name": "Kitchen Table",
+            "thread_url": "https://mail.google.com/mail/u/0/#all/19aa00000000b005"
+          }
+        ],
+        "shown": true
+      },
+      {
+        "id": "56e4cf9bc8ec",
+        "topic": "Technology",
+        "story": "An open-source photo editor ships a faster export option.",
+        "sources": [
+          {
+            "name": "Circuit Digest",
+            "thread_url": "https://mail.google.com/mail/u/0/#all/19aa00000000b003"
+          }
+        ],
+        "shown": false
+      }
+    ],
+    "offers": [
+      {
+        "id": "d5fb23e2e9a0",
+        "merchant": "Northwind Outfitters",
+        "offer": "25% off winter jackets",
+        "ends": "2026-12-03",
+        "thread_url": "https://mail.google.com/mail/u/0/#all/19aa00000000c001",
+        "prior_purchase": true,
+        "shown": true
+      },
+      {
+        "id": "8fcf289427a8",
+        "merchant": "Bluebird Coffee",
+        "offer": "Free bag with any subscription",
+        "ends": "2026-12-10",
+        "thread_url": "https://mail.google.com/mail/u/0/#all/19aa00000000c002",
+        "prior_purchase": true,
+        "shown": true
+      },
+      {
+        "id": "1c7c86f7b853",
+        "merchant": "Harbor Books",
+        "offer": "Members get double points this week",
+        "ends": null,
+        "thread_url": "https://mail.google.com/mail/u/0/#all/19aa00000000c003",
+        "prior_purchase": true,
+        "shown": true
+      },
+      {
+        "id": "7f5a294a88c6",
+        "merchant": "Lumen Lamps",
+        "offer": "Two for one on desk lamps",
+        "ends": "2026-12-02",
+        "thread_url": "https://mail.google.com/mail/u/0/#all/19aa00000000c004",
+        "prior_purchase": false,
+        "shown": true
+      },
+      {
+        "id": "4d0e853d4cad",
+        "merchant": "Tidewater Tea",
+        "offer": "15% off gift sets",
+        "ends": "2026-12-08",
+        "thread_url": "https://mail.google.com/mail/u/0/#all/19aa00000000c005",
+        "prior_purchase": false,
+        "shown": true
+      },
+      {
+        "id": "4a18720125f7",
+        "merchant": "Summit Rentals",
+        "offer": "Weekend bike rental at half price",
+        "ends": "2026-12-15",
+        "thread_url": "https://mail.google.com/mail/u/0/#all/19aa00000000c006",
+        "prior_purchase": false,
+        "shown": false
+      },
+      {
+        "id": "d065e3b78c34",
+        "merchant": "Copperleaf Garden",
+        "offer": "Free shipping on bulbs",
+        "ends": null,
+        "thread_url": "https://mail.google.com/mail/u/0/#all/19aa00000000c007",
+        "prior_purchase": false,
+        "shown": false
+      }
+    ],
+    "receipts": [
+      {
+        "id": "132766a65456",
+        "kind": "receipt",
+        "facts": "Bluebird Coffee, $14.50, Nov 30",
+        "thread_url": "https://mail.google.com/mail/u/0/#all/19aa00000000d001"
+      },
+      {
+        "id": "bd6fd3614d0b",
+        "kind": "order",
+        "facts": "Harbor Books order shipped Nov 30, arrives Dec 3, tracking in the thread",
+        "thread_url": "https://mail.google.com/mail/u/0/#all/19aa00000000d002"
+      },
+      {
+        "id": "52ea0737fd70",
+        "kind": "travel",
+        "facts": "Train to Riverton Dec 12, departs 09:40, seat 14C",
+        "thread_url": "https://mail.google.com/mail/u/0/#all/19aa00000000d003"
+      }
+    ],
+    "archived_unread": [
+      {
+        "id": "11bc5268c060",
+        "sender": "digest@paperlantern.example.net",
+        "count": 3,
+        "search_url": "https://mail.google.com/mail/u/0/#search/from%3Adigest%40paperlantern.example.net"
+      },
+      {
+        "id": "b756161f4bac",
+        "sender": "promo@lumenlamps.example.com",
+        "count": 2,
+        "search_url": "https://mail.google.com/mail/u/0/#search/from%3Apromo%40lumenlamps.example.com"
+      }
+    ]
+  },
+  "counts": {
+    "archived": 9,
+    "restored": 0,
+    "in_inbox": 41,
+    "questions_open": 6
+  },
+  "summarize": "normal"
+}

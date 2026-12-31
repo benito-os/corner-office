@@ -1,0 +1,8 @@
+*.sh text eol=lf
+tests/store/fixtures/** -text
+tests/fixtures/** text eol=lf
+tests/fixtures/images/** binary
+# vendored files are pinned by sha256 in the tests: keep LF on every platform
+dragonos/adapters/gmail_check_brief.py text eol=lf
+dragonos/adapters/gmail_check_queue.py text eol=lf
+dragonos/roles/contracts.py text eol=lf

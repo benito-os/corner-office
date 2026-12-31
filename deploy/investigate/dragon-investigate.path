@@ -1,0 +1,13 @@
+# deploy/investigate/dragon-investigate.path -> /etc/systemd/system/ (root 0644). DragonOS v0.15.0.
+# Starts dragon-investigate.service as soon as serve touches the flag (an owner's Investigate answer). Every
+# `dragonos investigate` exit removes it. The path is the default state dir (investigate.state_dir unset =
+# ~/.dragonos/investigate). SHIPPED DISABLED: enable steps are in dragon-investigate.service.
+[Unit]
+Description=DragonOS: alert investigator on an Investigate answer
+
+[Path]
+PathExists=/home/dragonos/.dragonos/investigate/investigate.flag
+Unit=dragon-investigate.service
+
+[Install]
+WantedBy=paths.target

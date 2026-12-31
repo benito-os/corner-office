@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DragonOS: can't reach the box</title>
+<meta name="theme-color" content="#140f0c">
+<!-- v0.14.4: the service worker's fallback when opening the app finds no network path to the box (sw.js precaches
+     it). Self-contained: no sheet, no script file, nothing else it could fail to fetch. -->
+<style>
+html { background: #f3eee3; color: #1e1a17; }
+@media (prefers-color-scheme: dark) { html { background: #1b1512; color: #efe6d8; } }
+body { margin: 0; padding: 30vh 16px 16px; font: 17px/1.45 system-ui, sans-serif; text-align: center; }
+h1 { margin: 0 0 12px; font-size: 22px; }
+p { margin: 0 auto 24px; max-width: 32em; }
+button { min-height: 48px; min-width: 120px; padding: 0 20px; font: inherit; font-weight: 700; color: #1e1a17;
+         background: #f3bb55; border: 1px solid #8e2a2e; border-radius: 12px; }
+</style>
+</head>
+<body>
+<h1>Can't reach the box</h1>
+<p id="offline-text">Check Tailscale is on, then pull down or tap Retry. If the box is restarting (an update takes
+about 15 s), this page tries again by itself.</p>
+<button type="button" id="offline-retry" onclick="location.reload()">Retry</button>
+<script>
+// v0.14.6: try again every 5 s while the page is in front (a box restart ends by itself; the worker serves this page
+// again while the box is still down), for 2 minutes per outage, then only Retry (Tailscale off is no restart)
+(function () {
+  var KEY = "dragonos_offline_since", now = Date.now(), since = 0;
+  try { since = Number(sessionStorage.getItem(KEY)) || 0; } catch (e) { since = 0; }
+  if (!since || now - since > 600000) {
+    since = now;
+    try { sessionStorage.setItem(KEY, String(now)); } catch (e) { /* no storage: one outage per load */ }
+  }
+  if (now - since > 120000) return;
+  setTimeout(function () { if (document.visibilityState !== "hidden") location.reload(); }, 5000);
+})();
+</script>
+</body>
+</html>

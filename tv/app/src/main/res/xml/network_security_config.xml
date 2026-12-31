@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Cleartext is off by default. NSC cannot express a CIDR range, so it lists the
+  tailnet hosts we use (box IP + MagicDNS *.ts.net) and localhost. UrlPolicy.kt
+  CLEARTEXT_HOSTS / CLEARTEXT_SUFFIXES must list the same hosts (ManifestTest checks).
+  A new tailnet IP must be added in both places. 100.64.0.1 is a placeholder:
+  set your box's tailnet IP here and in UrlPolicy.kt before you build, or use
+  its MagicDNS name (*.ts.net).
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false" />
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">localhost</domain>
+        <domain includeSubdomains="false">127.0.0.1</domain>
+        <domain includeSubdomains="false">100.64.0.1</domain>
+        <domain includeSubdomains="true">ts.net</domain>
+    </domain-config>
+</network-security-config>

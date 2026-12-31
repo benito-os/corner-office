@@ -1,0 +1,662 @@
+/* Dragon TV screen. Hearth night: candle ink on a near-black warm ground, nothing moves except slow
+   cross-fades. Sized for 1920x1080 seen from ~3 m; every text is 32 px or more. This sheet loads alone on the TV,
+   so its :root mirrors the night tokens of tokens.css by name (tests/web/test_hearth_tokens.py pins every value,
+   ledger R2). Layout: spec G2. */
+
+@font-face {
+  font-family: "Atkinson Hyperlegible";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/static/atkinson-hyperlegible-400.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Atkinson Hyperlegible";
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/static/atkinson-hyperlegible-400-italic.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Atkinson Hyperlegible";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("/static/atkinson-hyperlegible-700.woff2") format("woff2");
+}
+
+:root {   /* here --rule is the night hairline #3d3129, not the --rule (#9a836c) in tokens.css */
+  --bg: #140f0c;          /* night */
+  --ink: #f6ead9;         /* candle: 16.0:1 */
+  /* UX-7: the text that says what to do is readable from the couch on an LCD (blacks glow):
+     every instruction colour is at least 4.5:1 on --bg (tests/web/test_tv_contrast.py). */
+  --ink-dim: #d6c5ae;     /* ash: 11.3:1 */
+  --ink-faint: #b8a48d;   /* smoke, strip, mic cue: 7.9:1 */
+  --ink-bright: #f6ead9;  /* candle */
+  --rule: #3d3129;        /* the night hairline (tokens.css --hairline), NOT tokens.css's --rule #9a836c */
+  --chip-rule: #7a6656;   /* edge, stone border: 3.5:1 (non-text) */
+  --honey: #f3bb55;       /* needs you, recommended, the lit eye and ember, the read thread */
+  --honey-glow: #3a2a12;  /* recommended fill, the wash behind the dragon */
+  --line-art: #a8875f;    /* the dragon, lit */
+  --mark: #5d4b3c;        /* the dragon at rest */
+  --raised: #33291f;      /* number tokens, the thread and burn-down tracks, the offline dot */
+  --hearthstone: #261e19; /* the undo strip, the typebox */
+  --moss: #a9cf9f;        /* "Read to the end", a diff's added lines */
+  --fade: 1.5s;
+}
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--ink);
+  overflow: hidden;
+}
+
+body {
+  font-family: "Atkinson Hyperlegible", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  font-size: 32px;
+  line-height: 1.35;
+  cursor: none;
+}
+
+/* Fixed 1920x1080 design canvas; tv.js scales #fit to the viewport. */
+#fit {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1920px;
+  height: 1080px;
+  transform-origin: 0 0;
+  overflow: hidden;
+}
+#fit [hidden] { display: none !important; }
+
+#stage {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  opacity: 1;
+  /* transform drifts a few px every few minutes (OLED care); opacity is the
+     zoom cross-fade. */
+  transition: transform 30s linear, opacity 0.75s ease;
+}
+body.fading #stage { opacity: 0; }
+
+/* The wash: a radial honey glow behind the dragon while something needs the owner (pending, talking,
+   thinking). Not in mark, clear, black or zoom. */
+#stage::before {
+  content: "";
+  position: absolute;
+  left: -200px;
+  top: -60px;
+  width: 1000px;
+  height: 900px;
+  background: radial-gradient(closest-side, var(--honey-glow), transparent);
+  opacity: 0;
+  transition: opacity var(--fade) ease;
+  pointer-events: none;
+}
+body.state-pending #stage::before,
+body.state-talking #stage::before,
+body.state-thinking #stage::before { opacity: 1; }
+body.zoom #stage::before { display: none; }
+
+/* --- dragon column (left 660 px) -------------------------------------------------- */
+
+/* Three stacked rows that cannot overlap: the drawn dragon, the dragon's line (#captionbox, four lines at
+   most), then the compact queue. The line never pushes the queue, the queue never runs under the line. */
+/* The column is #dragon-col, never #dragon: that id is the sprite's <symbol id="dragon">, and a #dragon rule also
+   styled the symbol's clone inside every <use>, which drew the dragon and the mark at opacity 0 (4b, ledger D16;
+   the column was renamed in the final review). */
+#dragon-col {
+  position: relative;
+  flex: 0 0 660px;
+  display: grid;
+  grid-template-rows: 530px 200px minmax(0, 1fr);
+  row-gap: 8px;
+  align-content: start;
+  height: 100%;
+  padding: 24px 40px 0 72px;
+  box-sizing: border-box;
+  opacity: 0;
+  transition: opacity var(--fade) ease;
+}
+
+/* The drawn dragon: the #dragon sprite in --line-art, the eye and the ember lit in honey. */
+.dragon { color: var(--line-art); overflow: visible; }
+.dragon .eye, .dragon .ember { fill: var(--honey); stroke: none; }
+.dragon .ember { opacity: 0.55; }
+
+#dragon-art,
+#dragon-art-img {
+  display: block;
+  width: 530px;
+  height: 530px;
+  margin-left: -48px;
+}
+#dragon-art-img { object-fit: contain; }
+
+/* A raster master is drawn light-on-black; screen blending drops the black
+   and the filter sets the ink level (DRAGON-ASSETS.md §4). */
+.raster {
+  mix-blend-mode: screen;
+  filter: grayscale(1) brightness(1.4);
+}
+
+/* The mark: between the exchange and black the dragon rests small and dim in --mark, bottom left, no eye, no
+   ember, no wash, nothing moves. Cross-fade only. */
+#mark,
+#mark-img {
+  position: absolute;
+  left: 56px;
+  bottom: 48px;
+  width: 150px;
+  height: 150px;
+  object-fit: contain;
+  opacity: 0;
+  transition: opacity var(--fade) ease;
+}
+#mark { color: var(--mark); }
+#mark .eye, #mark .ember { display: none; }
+
+/* The dragon's line: what was said, the card-only line or the mic cue; italic, 32 px, four lines at most
+   (4 x 32 x 1.38 + the short rule = 199 px, the region's height). The rest is spoken, not shown. */
+#captionbox {
+  min-height: 0;
+  overflow: hidden;
+}
+#caption {
+  font-style: italic;
+  color: var(--ink-dim);
+  font-size: 32px;
+  line-height: 1.38;
+  text-align: left;
+  margin: 0;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  line-clamp: 4;
+  opacity: 1;
+  transition: opacity 1s ease;
+}
+#caption::before { content: ""; display: block; width: 64px; height: 4px; border-radius: 2px; background: var(--honey); margin: 0 0 18px; }
+#caption:empty { visibility: hidden; }
+#caption.swap { opacity: 0; }
+#caption.mic { font-style: normal; color: var(--ink-faint); }
+
+/* The compact queue (B6): at most four rows at 32 px, one line each, the current row in candle, then
+   "and N more". No motion (the list is replaced in place; only the column fades). */
+#queue {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  min-height: 0;
+  overflow: hidden;
+  font-size: 32px;
+  line-height: 1.3;
+  color: var(--ink-faint);
+}
+#queue li {
+  display: grid;
+  grid-template-columns: 1.1em auto minmax(0, 1fr);
+  column-gap: 14px;
+  align-items: center;
+  height: 50px;
+}
+#queue .n { text-align: right; color: var(--ink-faint); font-variant-numeric: tabular-nums; }
+#queue .src { font-size: 32px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-faint); }
+#queue .t { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+#queue li.current { color: var(--ink); }
+#queue li.current .n { color: var(--ink); }
+#queue li.current .src { color: var(--ink-dim); }
+/* "and N more" (and "N before"): a pill in the text column */
+#queue li.more { color: var(--ink-dim); }
+#queue li.more .pill {
+  grid-column: 2 / -1;
+  justify-self: start;
+  font-size: 32px;
+  line-height: 1.1;
+  border: 2px solid var(--chip-rule);
+  border-radius: 999px;
+  padding: 0.05em 0.8em;
+}
+
+/* --- card column (x 680 to 1824) ------------------------------------------------------ */
+
+#payload {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  padding: 60px 96px 48px 20px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  opacity: 0;
+  transition: opacity var(--fade) ease;
+}
+body.holding #payload { padding-top: 190px; }   /* the 120 px undo strip, then the arrival banner's row, then the card */
+
+.label {
+  font-size: 32px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-dim);
+  margin: 0 0 16px;
+  min-height: 1em;
+}
+
+/* The where-line (G2): a honey dot, "Needs you, 1 of 4", the class pill, then the quiet header
+   ("Project name · approval · 47 days") in smoke. Sentence case, no tracking. */
+#label {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  column-gap: 20px;
+  row-gap: 8px;
+  font-size: 32px;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--ink-faint);
+  margin: 0 0 16px;
+}
+#label .g { flex: 0 0 auto; width: 26px; height: 26px; border-radius: 50%; }
+#label .g.need { background: var(--honey); }
+#label .where { color: var(--ink-faint); }
+#label .pill {
+  font-size: 32px;
+  line-height: 1.1;
+  color: var(--ink-dim);
+  border: 2px solid var(--chip-rule);
+  border-radius: 999px;
+  padding: 0.05em 0.7em;
+}
+#label .pill.card-only { color: var(--honey); border-color: var(--honey); background: var(--honey-glow); }
+/* one line always (4b): the dot, the where and the pill keep their width; the quiet header gives way to "…" */
+#label .meta { flex: 1 1 auto; min-width: 0; color: var(--ink-faint); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+#label .where, #label .pill { flex: 0 0 auto; white-space: nowrap; }
+
+h1 {
+  font-size: 64px;
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -0.01em;
+  color: var(--ink-bright);
+  margin: 0 0 20px;
+  max-width: 22ch;
+  text-wrap: balance;
+}
+
+/* The read box: the why (then details) with the honey read thread beside it. */
+#scrollwrap {
+  position: relative;
+  flex: 0 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding-right: 36px;
+  margin: 0 0 14px;
+}
+/* the thread's track; the fill is #progress (tv.js sets its height) */
+#scrollwrap::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  width: 10px;
+  border-radius: 5px;
+  background: var(--raised);
+  opacity: 0;
+  transition: opacity 1s ease;
+}
+#scrollwrap:has(#progress.on)::after { opacity: 1; }
+/* Long cards scroll inside #scroller (no scrollbar; tv.js moves scrollTop). The scroller takes only the room
+   its text needs (and shrinks when long), so the stones follow the why. */
+#scroller {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* The face: the card's why. After "details": the raw text, line breaks kept. */
+#body {
+  font-size: 34px;
+  line-height: 1.4;
+  color: var(--ink);
+  margin: 0;
+  max-width: 46ch;
+  white-space: pre-line;
+}
+#body.details {
+  font-size: 32px;
+  line-height: 1.4;
+  color: var(--ink-dim);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-width: 52ch;
+}
+#artifact:not(:empty) { margin-top: 24px; }
+
+#more {
+  position: absolute;
+  left: 0;
+  right: 36px;
+  bottom: 0;
+  margin: 0;
+  padding: 64px 0 6px;
+  text-align: center;
+  font-size: 32px;
+  letter-spacing: 0.04em;
+  color: var(--ink-dim);
+  background: linear-gradient(to bottom, transparent, var(--bg) 70%);
+  opacity: 0;
+  transition: opacity 1s ease;
+  pointer-events: none;
+}
+#more.on { opacity: 1; }
+#progress {
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: 10px;
+  height: 0;
+  border-radius: 5px;
+  background: var(--honey);
+  opacity: 0;
+  transition: opacity 1s ease;
+  z-index: 1;
+}
+#progress.on { opacity: 1; }
+
+#artifact {
+  display: flex;
+  align-items: flex-start;
+}
+
+#artifact img {
+  max-width: 100%;
+  object-fit: contain;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  opacity: 0.85;
+}
+
+/* v0.16.0: a card's images take the dragon's place in the left column, large: up to four paper tiles side by side (a
+   draft beside its source crop), each with its label and caption under it. The tile is light: a photo crop is a photo
+   of paper and the drawings are dark ink, so both read the same way on the dark TV. */
+#tv-images {
+  position: absolute;
+  top: 24px;
+  left: 40px;
+  right: 24px;
+  height: 530px;
+}
+#tv-images[hidden] { display: none; }
+body.with-images #dragon-art, body.with-images #dragon-art-img { visibility: hidden; }
+#tv-images .card-images { display: flex; gap: 20px; height: 100%; }
+#tv-images .card-image { flex: 1 1 0; min-width: 0; margin: 0; display: flex; flex-direction: column; gap: 10px; }
+#tv-images .card-image .tile {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: #f3ecdc;
+  border-radius: 12px;
+}
+#tv-images .card-image img { width: 100%; height: 100%; object-fit: contain; }
+#tv-images .card-image figcaption {
+  font-size: 32px;
+  line-height: 1.25;
+  color: var(--ink-dim);
+  overflow-wrap: anywhere;
+  max-height: 2.5em;
+  overflow: hidden;
+}
+#artifact pre {
+  margin: 0;
+  width: 100%;
+  font-family: Consolas, "Roboto Mono", "DejaVu Sans Mono", monospace;
+  font-size: 32px;
+  line-height: 1.4;
+  color: var(--ink);
+  white-space: pre-wrap;          /* long lines wrap: everything is readable by scrolling down */
+  overflow-wrap: anywhere;
+  tab-size: 4;
+}
+
+.diff .add  { color: var(--moss); }
+.diff .del  { color: var(--ink-faint); text-decoration: line-through; }
+.diff .hunk { color: var(--ink-dim); }
+.diff .meta { color: var(--ink-dim); }
+
+/* "Read to the end. Options are open." once a locked card was read. */
+#readnote {
+  display: none;
+  font-size: 32px;
+  color: var(--moss);
+  margin: 0 0 16px;
+}
+#readnote.on { display: block; }
+
+/* The stones: a vertical stack, 88 px tall, radius 28, a number token, 42 px bold labels; the recommended stone
+   in honey glow with a honey edge; a locked stone dashed with smoke text; then the unnumbered Details stone.
+   Focus is a 6 px candle ring at 6 px. */
+#options {
+  display: grid;
+  gap: 12px;
+  margin-top: 10px;
+}
+#options:empty { margin-top: 0; }
+
+.chip {
+  display: flex;
+  align-items: center;
+  gap: 26px;
+  min-height: 88px;
+  box-sizing: border-box;
+  padding: 0 34px 0 16px;
+  border: 3px solid var(--chip-rule);
+  border-radius: 28px;
+  font-size: 42px;
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--ink);
+  transition: border-color 0.4s ease, color 0.4s ease;
+}
+.chip .n {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 62px;
+  height: 62px;
+  border-radius: 50%;
+  background: var(--raised);
+  font-size: 36px;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.chip .sep { display: none; color: var(--ink-dim); }   /* the number token stands in for "1 · " */
+.chip .star { margin-left: auto; font-size: 32px; font-weight: 400; color: var(--honey); }
+.chip .star::after { content: " recommended"; }
+.chip .lock { color: var(--ink-faint); font-size: 32px; font-weight: 400; }
+.chip.recommended { border-color: var(--honey); background: var(--honey-glow); color: var(--ink-bright); }
+.chip.locked { color: var(--ink-faint); border-style: dashed; background: transparent; }
+.chip.details { min-height: 64px; padding-left: 34px; border-width: 2px; font-size: 32px; font-weight: 400; color: var(--ink-dim); }
+.chip.selected {
+  outline: 6px solid var(--ink-bright);
+  outline-offset: 6px;
+  color: var(--ink-bright);
+}
+.chip.selected .n { background: var(--ink-bright); color: var(--bg); }
+
+/* The key legend (client text, always), then the server's hint. */
+#keys {
+  font-size: 32px;
+  color: var(--ink-dim);
+  margin: 18px 0 0;
+}
+.hint {
+  font-size: 32px;
+  color: var(--ink-dim);
+  margin: 8px 0 0;
+  min-height: 1em;
+}
+
+/* UX-11: the help card replaces the card body until a key, a new card or a wipe. */
+#help { display: none; }
+#help.on { display: block; font-size: 32px; color: var(--ink); }
+#help ul { list-style: none; margin: 0; padding: 0; }
+#help li { margin: 0 0 14px; }
+body.helping #scrollwrap, body.helping #options, body.helping #hint, body.helping #keys,
+body.helping #readnote { display: none; }
+
+/* --- the undo strip (B3): over the next card, burns down for the window ----------------------------------- */
+
+#held {
+  position: absolute;
+  left: 680px;
+  right: 96px;
+  top: 0;
+  height: 120px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  padding: 0 36px 14px;
+  background: var(--hearthstone);
+  border-radius: 0 0 28px 28px;
+  z-index: 2;
+}
+#held-text { margin: 0; font-size: 34px; color: var(--ink); }
+#held .burn {
+  position: absolute;
+  left: 36px;
+  right: 36px;
+  bottom: 16px;
+  height: 10px;
+  border-radius: 5px;
+  background: var(--raised);
+  overflow: hidden;
+}
+#held-bar { display: block; height: 100%; width: 100%; background: var(--honey); transition: width 0.25s linear; }
+body.state-black #held { display: none; }
+body.zoom #held { left: 96px; }
+
+/* --- screen states --------------------------------------------------------- */
+
+body.state-black #dragon-col,
+body.state-black #payload { opacity: 0; }
+
+body.state-mark #dragon-col,
+body.state-mark #payload { opacity: 0; }
+body.state-mark #mark { opacity: 1; }          /* --mark is already the dim level (2.3:1) */
+body.state-mark #mark-img { opacity: 0.3; }    /* a raster mark is drawn bright */
+
+/* All clear: the dragon dimmed, one line "Nothing waiting. HH:MM" in smoke at 40 px; black after 60 s. */
+body.state-clear #dragon-col { opacity: 0.3; }
+body.state-clear #payload { opacity: 0; }
+body.state-clear #allclear { opacity: 1; }
+#allclear {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 500px;
+  margin: 0;
+  text-align: center;
+  font-size: 40px;
+  color: var(--ink-faint);
+  opacity: 0;
+  transition: opacity var(--fade) ease;
+}
+
+body.state-pending #dragon-col { opacity: 0.85; }
+body.state-thinking #dragon-col { opacity: 0.9; }
+body.state-talking #dragon-col { opacity: 1; transition-duration: 2.5s; }
+
+body.state-pending #payload,
+body.state-thinking #payload,
+body.state-talking #payload { opacity: 1; }
+
+/* --- zoom: the card takes the full width, dragon hidden ------------------------ */
+
+body.zoom #dragon-col { display: none; }
+body.zoom #payload { padding: 56px 96px 48px; }
+body.zoom.holding #payload { padding-top: 190px; }
+body.zoom #body { max-width: none; }
+body.zoom #artifact pre { font-size: 34px; }
+body.zoom #artifact img { opacity: 0.9; }
+
+/* --- banner: a new item arrived while something else is on screen ------------ */
+/* Thin, dim, top of the canvas. Fades in over 1.2 s, holds ~5 s, fades out. */
+
+#banner {
+  position: absolute;
+  top: 18px;
+  left: 0;
+  right: 0;
+  text-align: center;
+  margin: 0;
+  font-size: 32px;
+  color: var(--ink-dim);
+  opacity: 0;
+  transition: opacity 1.2s ease;
+  pointer-events: none;
+}
+#banner.on { opacity: 1; }
+/* 4b: while holding, the banner sits under the undo strip (0 to 120 px) and above the card (190 px), in the card
+   column like #held, so it never crosses the dragon */
+body.holding #banner { top: 132px; left: 680px; right: 96px; }
+
+/* --- chrome ------------------------------------------------------------------ */
+
+#status {
+  position: absolute;
+  left: 24px;
+  bottom: 22px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--raised);
+  opacity: 0;
+  transition: opacity var(--fade) ease;
+}
+body.offline #status { opacity: 1; }
+
+#typebox {
+  position: absolute;
+  left: 50%;
+  bottom: 40px;
+  transform: translateX(-50%);
+  width: 44%;
+  box-sizing: border-box;
+  padding: 10px 18px;
+  font: inherit;
+  font-size: 32px;
+  color: var(--ink-bright);
+  background: var(--hearthstone);
+  border: 1px solid var(--chip-rule);
+  border-radius: 6px;
+  outline: none;
+}
+
+/* --- regular layout (DragonOS): the desk, embedded, in place of #stage ------------------------------ */
+#stage[hidden] { display: none; }
+#regular {
+  position: absolute;
+  inset: 0;
+  width: 1920px;
+  height: 1080px;
+  border: 0;
+  background: var(--bg);
+}
+/* the arrival banner, the offline dot and the typebox stay over the desk */
+#banner, #status, #typebox { z-index: 1; }
+
+/* Reduced motion: every change is instant (no cross-fades, no burn-down transition). */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; }
+}

@@ -1,0 +1,115 @@
+{
+ "schema": "hubs.monday-card/1",
+ "filed": "2026-11-30",
+ "week": "2026-W49",
+ "auditor": {
+  "model": "fixture-model",
+  "effort": "high"
+ },
+ "hubs_read": [
+  "nova",
+  "juniper",
+  "personal"
+ ],
+ "inputs_missing": [],
+ "push": false,
+ "hit_rate": {
+  "growth-officer": {
+   "accepted": 1,
+   "declined": 10,
+   "expired": 1,
+   "dropped-by-cap": 0,
+   "decline_streak": 10
+  },
+  "cto": {
+   "accepted": 2,
+   "declined": 1,
+   "expired": 0,
+   "dropped-by-cap": 1,
+   "decline_streak": 1
+  }
+ },
+ "escalations": [
+  {
+   "hub": "nova",
+   "ledger_ref": "nova ledger 2026-11-26 14:02",
+   "trigger": "same fix failed twice",
+   "verdict": "fit"
+  }
+ ],
+ "lines": [
+  {
+   "id": "audit-2026-11-30-r1-1",
+   "kind": "pickup-drift",
+   "hub": "nova",
+   "text": "Nova's pickup doc says the render review is off; the last three merges turned it on.",
+   "evidence": [
+    "nova-icon-pack docs/status.md line 4",
+    "merge commits on main 2026-11-24 to 2026-11-26"
+   ],
+   "action_if_approved": "The Nova hub corrects its pickup doc.",
+   "options": [
+    "approve",
+    "decline"
+   ],
+   "class": "other",
+   "recommended": "none"
+  },
+  {
+   "id": "audit-2026-11-30-r1-2",
+   "kind": "carry-over",
+   "hub": null,
+   "from_hub": "nova",
+   "to_hub": "juniper",
+   "text": "Carry Nova's fast/slow test split to Juniper's self-test runs.",
+   "evidence": [
+    "cto-nova-2026-11-30-2",
+    "juniper ledger: self-test runs take most of each turn"
+   ],
+   "action_if_approved": "The Juniper hub plans the split as its own task.",
+   "options": [
+    "approve",
+    "decline"
+   ],
+   "class": "other",
+   "recommended": "none"
+  },
+  {
+   "id": "audit-2026-11-30-r1-3",
+   "kind": "role-brief",
+   "hub": "juniper",
+   "role": "growth-officer",
+   "decline_streak": 10,
+   "recommend": "change-brief",
+   "text": "Growth officer: 10 declines in a row. Narrow its brief to customer-mail triggers only.",
+   "evidence": [
+    "hit-rate record as of 2026-11-30",
+    "declined ids from 2026-09-21 to 2026-11-23"
+   ],
+   "action_if_approved": "The owner edits agents/growth-officer.md (guarded path; the owner merges).",
+   "options": [
+    "approve",
+    "decline"
+   ],
+   "class": "config",
+   "recommended": "none"
+  },
+  {
+   "id": "audit-2026-11-30-r1-4",
+   "kind": "escalation-review",
+   "hub": "nova",
+   "text": "One escalation this week, on a fix that failed twice; the rule fit.",
+   "evidence": [
+    "nova ledger 2026-11-26 14:02"
+   ],
+   "action_if_approved": "No change to the escalation rules.",
+   "options": [
+    "approve",
+    "decline"
+   ],
+   "class": "other",
+   "recommended": "none"
+  }
+ ],
+ "run": 1
+}

@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" id="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+<title>DragonOS Desk</title>
+<link rel="icon" href="/static/icon-192.png">
+<link rel="apple-touch-icon" href="/static/icon-192.png">
+<link rel="manifest" href="/static/manifest.webmanifest">
+<meta name="theme-color" content="#140f0c">
+<script type="module" src="/static/boot.js"></script>
+<!-- v0.14.4: the shell's own colours and a loading line, before any sheet: no white flash, no blank wait. The
+     colours are tokens.css's --bg / --ink-2 (day, night); boot.js removes #boot-loading when the view goes in. -->
+<style>
+html { background: #f3eee3; color: #3e3733; }
+html[data-theme=dark] { background: #1b1512; color: #d6c5ae; }
+@media (prefers-color-scheme: dark) { html:not([data-theme=light]) { background: #1b1512; color: #d6c5ae; } }
+html[data-mode=tv] { background: #000; }
+#boot-loading { margin: 0; padding: 40vh 16px 0; text-align: center; font: 16px/1.4 system-ui, sans-serif; }
+</style>
+</head>
+<body>
+<p id="boot-loading" role="status">Loading…</p>
+<!-- The Hearth dragon as a hidden sprite: the same paths as /static/dragon.svg (a test pins them). The views
+     draw it with <use href="#dragon"/>, coloured by CSS color, and add the eye and the ember as circles
+     (class "eye" cx=214 cy=150 r=7; class "ember" cx=134 cy=300 r=10). It stays outside the templates so it
+     is in the document whichever view boot.js picks. -->
+<svg aria-hidden="true" hidden width="0" height="0" style="position:absolute">
+  <symbol id="dragon" viewBox="0 0 400 400">
+    <g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path vector-effect="non-scaling-stroke" d="M154 158 C158 120 192 102 224 112 C248 120 272 126 294 122 C312 118 330 120 338 132 C344 142 340 156 326 162 C334 174 326 188 308 192 C284 198 258 196 238 196 C230 196 224 198 220 202 C216 206 218 210 224 210 C248 213 272 218 290 222 C304 226 304 238 292 240 C270 246 248 248 230 250 C215 253 205 262 198 274 C190 258 172 238 162 212 C154 192 152 174 154 158 Z"/>
+      <path vector-effect="non-scaling-stroke" d="M316 140 C322 135 330 140 327 148 C323 153 316 149 316 144"/>
+      <path vector-effect="non-scaling-stroke" d="M190 146 C204 132 226 134 238 148"/>
+      <path vector-effect="non-scaling-stroke" d="M178 117 C172 90 142 72 104 80 C132 88 154 106 165 129 Z"/>
+      <path vector-effect="non-scaling-stroke" d="M200 110 C190 72 166 52 148 52 C178 70 190 96 187 113 Z"/>
+      <path vector-effect="non-scaling-stroke" d="M156 150 C142 140 128 138 114 146 C128 154 144 156 156 150 Z"/>
+      <path vector-effect="non-scaling-stroke" d="M144 194 C118 180 96 182 74 198"/>
+      <path vector-effect="non-scaling-stroke" d="M141 228 C118 224 100 234 90 252"/>
+      <path vector-effect="non-scaling-stroke" d="M198 274 C214 300 208 338 176 354 C132 380 84 356 84 318 C84 290 108 272 134 278"/>
+      <path vector-effect="non-scaling-stroke" d="M154 158 C140 196 136 238 150 266 C160 290 154 322 132 326 C116 328 106 316 112 304"/>
+      <path vector-effect="non-scaling-stroke" d="M322 170 C352 182 360 216 340 246 C322 272 290 288 262 292"/>
+      <path vector-effect="non-scaling-stroke" d="M300 195 L294 212 L288 196"/>
+    </g>
+  </symbol>
+</svg>
+<!-- v0.12.2 G3.6: the card-only row's padlock (drawn by <use href="#lock"/>, coloured by CSS color); its own
+     sprite, so the dragon sprite above stays exactly as a test pins it -->
+<svg aria-hidden="true" hidden width="0" height="0" style="position:absolute">
+  <symbol id="lock" viewBox="0 0 16 16">
+    <g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="3" y="7" width="10" height="7" rx="1.5"/>
+      <path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/>
+    </g>
+  </symbol>
+</svg>
+<!-- One page, several views: boot.js picks one by ?mode= and puts its template into <body>. -->
+<template id="desk-view">
+<!-- Plan 5c desk. The header holds the
+     project filter and one quiet status line; the left column the needs-you list, the rendered brief and the
+     secondary lists; the right column (below it on a narrow screen) the card panel, filled by card.js.
+     The phone (html[data-mode=phone], looks: the mockups' phone.html) shows one screen at a time: the list
+     (#list-screen: cards grouped by project in #phone-list), the card (#card-screen: the same panel under a
+     back bar) and the brief (#brief-screen); its status is the one line in #phone-status. -->
+<header class="top">
+  <!-- v0.12.2 G3.2: the phone's 56 px bar (mark, name, status dot); on the desk it is display: contents -->
+  <div class="top-bar">
+    <svg class="top-mark dragon" id="top-mark" viewBox="40 20 320 340" aria-hidden="true"><use href="#dragon"/></svg>
+    <h1 id="desk-name">Desk</h1>
+    <p class="phone-status" id="phone-status" role="status" hidden></p>
+    <button type="button" class="live-pill" id="live-pill" hidden><span class="lp-dot" aria-hidden="true"></span><span class="lp-text" id="live-pill-text" role="status"></span></button>
+  </div>
+  <nav class="filter" id="filter" aria-label="Project filter"></nav>
+  <!-- v0.18.0: the Items status filter (planner.js fills it; hidden while the planner is off) -->
+  <nav class="filter status-filter" id="status-filter" aria-label="Status filter" hidden></nav>
+  <p class="status" role="status">
+    <span class="need-count" id="counts"></span>
+    <span class="hosts" id="hosts" hidden></span>
+    <span class="orch-status" id="orchestrator-status">Orchestrator off</span>
+    <span class="brief-publish" id="brief-publish" hidden></span>
+  </p>
+  <button type="button" class="secondary small" id="tick-now" disabled>Tick now</button>
+  <span class="orch-result" id="tick-result" role="status"></span>
+  <!-- hook v3 H-R1: the desk's "Run a command" entry (the phone has it in its Sessions group); desk.js shows it
+       only when /api/status carries owner_command (a laptop lane host and sessions.laptop_root) -->
+  <button type="button" class="secondary small" id="run-cmd" hidden>Run a command</button>
+  <!-- Hearth B4: "?" opens the key legend (desk.js fills it; the desk only, not the phone or the TV page) -->
+  <button type="button" class="keys-btn" id="keys-btn" aria-controls="keys-legend" aria-expanded="false"
+          aria-label="Keys" title="Keys">?</button>
+  <div class="keys-legend" id="keys-legend" role="region" aria-label="Keys" hidden></div>
+  <p class="errors" id="errors" hidden></p>
+</header>
+<!-- v0.14.6: the box runs a newer build than this page (/api/status version): an in-flow band, Reload (desk.js) -->
+<div class="update-bar" id="update-bar" role="status" hidden>
+  <span class="update-text" id="update-text">New version</span>
+  <button type="button" class="update-reload" id="update-reload">Reload</button>
+</div>
+<main class="work">
+  <div class="list-col" id="list-screen">
+    <!-- Hearth G3 (phone): the brief strip (today's counts and the lane-start budget), the list (quiet project
+         groups, then one needs-you band, moved to the bottom half by CSS order) and the list's sticky dock: Talk
+         (opens the top needs-you card and listens in its answer box; disabled with a reason when nothing needs
+         you, hidden without a speech API) and the Brief tab. -->
+    <section class="brief-strip" id="brief-strip" aria-label="Today" hidden>
+      <p class="strip-line" id="brief-strip-line"></p>
+      <progress class="strip-bar" id="brief-strip-bar" max="1" value="0" hidden></progress>
+      <p class="strip-starts" id="brief-strip-starts" hidden></p>
+    </section>
+    <!-- v0.14.0: the live-session strip (live.js fills it; read-only, hidden unless enabled with a session) -->
+    <p class="ptr" id="ptr" role="status" hidden></p>
+    <div class="glance" id="glance" hidden></div>
+    <div class="glance-panel" id="glance-panel" hidden>
+      <section class="live-strip" id="live-strip" aria-label="Live sessions" hidden></section>
+      <p class="live-foot" id="live-foot" hidden></p>
+      <p class="glance-line" id="glance-hosts"></p>
+      <p class="glance-line" id="glance-today"></p>
+      <button type="button" class="glance-all" id="glance-all">All sessions</button>
+    </div>
+    <!-- v0.18.0: the planner (planner.js fills it: each project's status, reason, "as of" and Pause/Resume; hidden while
+         the planner is off) -->
+    <details class="planner" id="planner" hidden></details>
+    <div class="phone-list" id="phone-list" hidden></div>
+    <!-- v0.12.2 G3.2: under the phone's list, out of its sticky header. desk.js moves these four back into the
+         header on the desk and the TV page (they never leave it there). -->
+    <div class="list-tools" id="list-tools">
+      <p class="foot-status" id="foot-status" hidden></p>
+      <p class="quiet-hours" id="quiet-hours" hidden></p>
+      <button type="button" class="secondary small notify" id="notify" hidden>Notify me</button>
+      <button type="button" class="theme" id="theme">Theme: light</button>
+      <a class="mode-switch" id="mode-switch" href="/?mode=phone">Phone layout</a>
+    </div>
+    <!-- v0.12.2 G4: sticky above the list dock: the note a refused swipe leaves, and the hold strip (the newest held
+         answer: "<Label> · <question>", the seconds left, Undo and a bar that empties over 20 s). -->
+    <div class="hold-dock" id="hold-dock">
+      <p class="list-note" id="list-note" role="status" hidden></p>
+      <section class="hold-strip" id="hold-strip" aria-label="Held answer" hidden>
+        <p class="hold-line" id="hold-line" role="status"></p>
+        <span class="hold-count" id="hold-count"></span>
+        <button type="button" class="hold-undo" id="hold-undo">Undo</button>
+        <span class="hold-bar" id="hold-bar" aria-hidden="true"></span>
+      </section>
+    </div>
+    <div class="dock list-dock" id="list-dock" hidden>
+      <button type="button" class="talk" id="list-talk" hidden disabled aria-describedby="list-talk-note">Talk</button>
+      <span class="talk-note" id="list-talk-note" hidden></span>
+      <button type="button" class="brief-link" id="brief-link" hidden>Brief</button>
+    </div>
+    <!-- v0.12.2 G5.2: select mode's bulk bar takes the list dock's place (desk.js hides the dock while it shows):
+         Later, Open, Read and "<Label> <n>" (only when the answerable rows share one recommended label), and the
+         line that counts the card-only rows it never answers. -->
+    <section class="bulk-bar" id="bulk-bar" aria-label="Selected rows" hidden>
+      <div class="bulk-buttons">
+        <button type="button" class="bulk-later" id="bulk-later">Later</button>
+        <button type="button" class="bulk-open" id="bulk-open">Open</button>
+        <button type="button" class="bulk-read" id="bulk-read">Read</button>
+        <button type="button" class="bulk-answer" id="bulk-answer" hidden></button>
+      </div>
+      <p class="bulk-count" id="bulk-count" role="status" hidden></p>
+    </section>
+    <section class="list-band" aria-labelledby="needs-h">
+      <h2 id="needs-h">Needs you <span class="n" id="needs-n"></span></h2>
+      <ol class="rows" id="needs"></ol>
+    </section>
+    <!-- Hearth G4: "In progress" (the live items not waiting on the owner, blocked ones aside), then the
+         rendered brief, then one fold with Blocked, Done today, Proposals and Projects. -->
+    <section class="band side flow-band" aria-labelledby="flow-h">
+      <h2 id="flow-h"><span class="name">In progress</span> <span class="n" id="flow-n"></span></h2>
+      <ol class="rows" id="flow"></ol>
+    </section>
+    <details class="brief" id="brief-band">
+      <summary><span id="brief-h">Brief</span> <span class="date" id="brief-date"></span></summary>
+      <div class="brief-body" id="brief-body"></div>
+    </details>
+    <p class="empty brief-empty" id="brief-empty" hidden></p>
+    <details class="fold" id="fold">
+      <summary class="fold-summary" id="fold-summary">Blocked, done today, proposals, projects</summary>
+      <section class="band side" aria-labelledby="blocked-h">
+        <h2 id="blocked-h"><span class="name">Blocked</span> <span class="n" id="blocked-n"></span></h2>
+        <ol class="rows" id="blocked"></ol>
+      </section>
+      <section class="band side done-band" aria-labelledby="done-h">
+        <h2 id="done-h"><span class="name">Done today</span> <span class="n" id="done-n"></span></h2>
+        <ol class="rows" id="done-today"></ol>
+      </section>
+      <section class="band side" aria-labelledby="proposals-h">
+        <h2 id="proposals-h"><span class="name">Proposals</span> <span class="n" id="proposals-n"></span></h2>
+        <ol class="rows" id="proposals"></ol>
+      </section>
+      <section class="band side" aria-labelledby="projects-h">
+        <h2 id="projects-h">Projects</h2>
+        <div class="cards" id="projects"></div>
+      </section>
+    </details>
+  </div>
+  <section class="card-col" id="card-screen" aria-label="The open question">
+    <div class="screen-bar"><button type="button" class="back" id="card-back">Back</button></div>
+    <p class="empty panel-empty" id="panel-empty">Pick a question to see it here.</p>
+    <article class="panel" id="panel" tabindex="-1" aria-labelledby="panel-title" hidden>
+      <button type="button" class="panel-close" id="panel-close" aria-label="Close">×</button>
+      <p class="meta" id="panel-meta"></p>
+      <div class="card-images" id="panel-images" hidden></div>
+      <h2 id="panel-title"></h2>
+      <p class="why" id="panel-why"></p>
+      <p class="card-links" id="panel-links" hidden></p>
+      <div class="place" id="panel-placement" hidden></div>
+      <p class="laptop-meta" id="panel-laptop" hidden></p>
+      <p class="laptop-note" id="panel-laptop-note" hidden></p>
+      <div class="face" id="panel-body"></div>
+      <form class="answer" id="answer-form">
+        <fieldset id="panel-options">
+          <legend class="sr-only">Answer</legend>
+          <div class="options" id="options" role="group" aria-label="Options"></div>
+          <!-- v0.12.2 G7.1: the note rides above the card dock, so the dock keeps Talk + Answer (84 px) -->
+          <div class="answer-note">
+            <label for="answer-text" class="sr-only">Note (optional)</label>
+            <input id="answer-text" name="text" type="text" autocomplete="off" maxlength="2000"
+                   placeholder="Other, or a note">
+          </div>
+          <div class="other dock">
+            <button type="button" class="secondary talk" id="talk-answer" aria-pressed="false" hidden>Talk</button>
+            <button type="submit" class="primary" id="answer-btn">Answer</button>
+          </div>
+          <p class="note-hint" id="note-hint" hidden></p>
+        </fieldset>
+      </form>
+      <p class="result" id="panel-result" role="status"></p>
+      <div id="panel-details"></div>
+      <section class="lane" id="lane" aria-labelledby="lane-h">
+        <h3 id="lane-h">Lane</h3>
+        <div class="lane-head">
+          <p class="lane-status" id="lane-status">No lane yet.</p>
+          <span class="lane-budget" id="lane-budget" hidden></span>
+        </div>
+        <div class="lane-pending" id="lane-pending" hidden></div>
+        <ol class="chat" id="lane-chat" aria-label="Lane conversation"></ol>
+        <form class="lane-compose" id="lane-compose">
+          <label for="lane-text">Message</label>
+          <textarea id="lane-text" name="text" rows="3" maxlength="8000"></textarea>
+          <div class="lane-buttons">
+            <button type="submit" class="primary" id="lane-send">Send</button>
+            <button type="button" class="secondary" id="lane-start">Start lane</button>
+            <span class="lane-mode" id="lane-mode"></span>
+            <button type="button" class="secondary" id="lane-stop" hidden>Stop</button>
+          </div>
+        </form>
+        <p class="result" id="lane-result" role="status"></p>
+      </section>
+    </article>
+  </section>
+  <section class="brief-screen" id="brief-screen" aria-labelledby="brief-screen-h" hidden>
+    <div class="screen-bar"><button type="button" class="back" id="brief-back">Back</button></div>
+    <h2 id="brief-screen-h">Brief <span class="date" id="brief-screen-date"></span></h2>
+    <div class="brief-body" id="brief-screen-body"></div>
+  </section>
+  <!-- v0.13.0 G6 (Task 19, phone): a session's thread (sessions.js createThread fills it) and the new-session sheet -->
+  <section class="thread-screen" id="thread-screen" aria-label="Session" hidden></section>
+  <div class="sheet-layer" id="session-sheet" hidden></div>
+  <!-- v0.16.0: a card image full screen (pinch or double-tap to zoom; Back, Esc or × closes) -->
+  <div class="zoom-layer" id="image-zoom" role="dialog" aria-modal="true" aria-labelledby="zoom-cap" hidden>
+    <div class="zoom-stage" id="zoom-stage"><img id="zoom-img" alt=""></div>
+    <p class="zoom-cap" id="zoom-cap"></p>
+    <button type="button" class="zoom-close" id="zoom-close" aria-label="Close image">×</button>
+  </div>
+</main>
+</template>
+<template id="tv-view">
+<!-- #fit is a fixed 1920x1080 design canvas, scaled by tv.js to fit whatever
+     viewport the WebView gives us, letterboxed in black. -->
+<div id="fit">
+  <p id="banner" class="label" aria-live="polite"></p>
+  <!-- Hearth B3: the undo strip over the next card while this TV's last answer is held (the held frame) -->
+  <div id="held" hidden aria-live="polite"><p id="held-text"></p><span class="burn"><span id="held-bar"></span></span></div>
+  <div id="stage">
+    <aside id="dragon-col">
+      <!-- The drawn dragon (the #dragon sprite after <body>); a raster name in assets.json swaps in an <img> -->
+      <svg id="dragon-art" class="dragon" viewBox="0 0 400 400" aria-hidden="true"><use href="#dragon"/><circle class="eye" cx="214" cy="150" r="7"/><circle class="ember" cx="134" cy="300" r="10"/></svg>
+      <!-- v0.16.0: a card's images take the dragon's place, large (tv.js renderImages) -->
+      <div id="tv-images" hidden></div>
+      <div id="captionbox"><p id="caption"></p></div>
+      <ol id="queue"></ol>
+    </aside>
+    <main id="payload">
+      <p id="label" class="label"></p>
+      <h1 id="title"></h1>
+      <div id="scrollwrap">
+        <div id="scroller">
+          <p id="body" class="why"></p>
+          <div id="artifact"></div>
+        </div>
+        <p id="more">more below ▼</p>
+        <div id="progress"></div>
+      </div>
+      <p id="readnote">Read to the end. Options are open.</p>
+      <div id="options"></div>
+      <p id="keys">◀ ▶ move · OK choose · ▲ ▼ other cards</p>
+      <p id="hint" class="hint"></p>
+      <div id="help"></div>
+    </main>
+    <svg id="mark" class="dragon" viewBox="0 0 400 400" aria-hidden="true"><use href="#dragon"/><circle class="eye" cx="214" cy="150" r="7"/><circle class="ember" cx="134" cy="300" r="10"/></svg>
+    <p id="allclear"></p>
+  </div>
+  <div id="status"></div>
+  <input id="typebox" type="text" hidden autocomplete="off" spellcheck="false" placeholder="type what you would say, Enter sends">
+</div>
+</template>
+</body>
+</html>

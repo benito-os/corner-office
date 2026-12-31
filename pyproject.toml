@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "dragonos"
+version = "0.18.1"
+description = "A desk of items with state, rendered on laptop, phone and TV, driven by Claude Code."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "Apache-2.0" }
+authors = [{ name = "Benito Flores" }]
+dependencies = ["pyyaml>=6", "claude-agent-sdk>=0.2.174"]
+
+[project.optional-dependencies]
+test = ["pytest>=8"]
+voice = ["faster-whisper>=1.0"]
+push = ["pywebpush>=2"]
+
+[project.scripts]
+dragonos = "dragonos.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["dragonos*"]
+
+[tool.setuptools.package-data]
+dragonos = ["desk/web/*", "voice/prompts/*", "bridge/settings.example.json", "bridge/hooks/*.py", "orchestrator/SKILL.md", "waker/prompts/*.md", "investigate/prompts/*.md"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+markers = ["live: needs the real Claude CLI"]

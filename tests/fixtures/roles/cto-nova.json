@@ -1,0 +1,84 @@
+{
+ "schema": "hubs.role-proposals/1",
+ "role": "cto",
+ "hub": "nova",
+ "business": null,
+ "filed": "2026-11-30",
+ "run": 1,
+ "woke_for": {
+  "kind": "manual-step-x3",
+  "ref": "ledger lines 2026-11-24, 2026-11-25, 2026-11-26"
+ },
+ "inputs_read": [
+  "~/.dragonos/hubs/nova/ledger.md (last 20 lines)",
+  "docs/status.md",
+  "git log -20"
+ ],
+ "proposals": [
+  {
+   "id": "cto-nova-2026-11-30-r1-1",
+   "rank": 1,
+   "title": "Script the icon re-render that was run by hand three times",
+   "trigger": {
+    "kind": "manual-step-x3",
+    "ref": "ledger 2026-11-24, 2026-11-25, 2026-11-26",
+    "evidence": "Each day the hub re-ran the icon render after a failed review by hand."
+   },
+   "proposal": "Add a rerender script that takes the icon id and re-runs render and review. PR opened for review.",
+   "effort": "small",
+   "class": "other",
+   "owner_must_approve": [
+    "Accept on the Opportunities card; the hub merges under spec 8.1 after an independent review"
+   ],
+   "options": [
+    "accept",
+    "decline",
+    "later"
+   ],
+   "recommended": "none",
+   "filed": "2026-11-30",
+   "expires": "2026-12-14"
+  },
+  {
+   "id": "cto-nova-2026-11-30-r1-2",
+   "rank": 2,
+   "title": "Split the icon tests into a fast set and a slow set",
+   "trigger": {
+    "kind": "manual-step-x3",
+    "ref": "ledger 2026-11-24, 2026-11-25, 2026-11-26",
+    "evidence": "Each re-run waited for the full render suite."
+   },
+   "proposal": "Mark render tests slow and run the fast set on every change; the slow set runs before a release card.",
+   "effort": "large",
+   "class": "other",
+   "owner_must_approve": [
+    "Start this work",
+    "Accept on the Opportunities card"
+   ],
+   "options": [
+    "accept",
+    "decline",
+    "later"
+   ],
+   "recommended": "none",
+   "filed": "2026-11-30",
+   "expires": "2026-12-14"
+  }
+ ],
+ "drafts": [],
+ "prs_opened": [
+  {
+   "for": "cto-nova-2026-11-30-r1-1",
+   "repo": "acme-labs/nova-icon-pack",
+   "number": 4,
+   "url": "https://github.com/acme-labs/nova-icon-pack/pull/4",
+   "branch": "cto/rerender-script",
+   "head_sha": "0123456789abcdef0123456789abcdef01234567",
+   "files_changed": 2,
+   "lines_changed": 48,
+   "tests_before": "212 passed",
+   "tests_after": "215 passed"
+  }
+ ],
+ "escalations": []
+}
